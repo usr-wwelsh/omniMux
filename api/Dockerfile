@@ -21,9 +21,9 @@ RUN mkdir /fpcalc \
         && tar -xzf fpcalc.tar.gz --strip-components=1 -C /fpcalc "chromaprint-fpcalc-${FPCALC_VERSION}-linux-x86_64/fpcalc"; \
     fi
 
-ARG MOOD_VERSION=0.1.0
-ARG MOOD_SHA256_AMD64=0dad7e51f709dae69d78b687c9042af668761a82c9af08eae789592bf0dd7dd0
-ARG MOOD_SHA256_ARM64=8fcd00eb59455f478e69771ba7780e65ec28d2febd2563591d280d89502b91a3
+ARG MOOD_VERSION=0.2.0
+ARG MOOD_SHA256_AMD64=120e1af035f3e584d201df86b006c728178ff78536b0cf178c9cee2ea9d0782e
+ARG MOOD_SHA256_ARM64=185c12c71c196facbb4ff44497d1f23193ca0290d39d4be219e4715cd94c350f
 RUN case "$TARGETARCH" in \
         amd64) sha="$MOOD_SHA256_AMD64" ;; \
         arm64) sha="$MOOD_SHA256_ARM64" ;; \
