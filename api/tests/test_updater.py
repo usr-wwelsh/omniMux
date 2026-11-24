@@ -11,6 +11,7 @@ class FakeUpdaterClient:
     def __init__(self, responses: dict):
         self.responses = responses
         self.calls: list[tuple[str, str]] = []
+        self.headers: list[dict | None] = []
 
     async def __aenter__(self):
         return self
@@ -20,10 +21,12 @@ class FakeUpdaterClient:
 
     async def get(self, path, headers=None):
         self.calls.append(("GET", path))
+        self.headers.append(headers)
         return self._resolve(path)
 
     async def post(self, path, headers=None):
         self.calls.append(("POST", path))
+        self.headers.append(headers)
         return self._resolve(path)
 
     def _resolve(self, path):
@@ -115,3 +118,35 @@ async def test_apply_update_reports_not_configured(monkeypatch):
     result = await updater.apply_update()
 
     assert result == {"accepted": False, "reason": "updater not configured"}
+
+
+async def test_get_status_sends_the_updater_token(monkeypatch):
+    fake = use_fake_client(monkeypatch, {"/status": httpx.Response(200, json={})})
+
+    await updater.get_status()
+
+    assert fake.headers == [{"X-Updater-Token": "test-token"}]
+
+
+async def test_get_progress_sends_the_updater_token(monkeypatch):
+    fake = use_fake_client(monkeypatch, {"/progress": httpx.Response(200, json={})})
+
+    await updater.get_progress()
+
+    assert fake.headers == [{"X-Updater-Token": "test-token"}]
+
+
+async def test_apply_update_sends_the_updater_token(monkeypatch):
+    fake = use_fake_client(monkeypatch, {"/apply": httpx.Response(200, json={"accepted": True})})
+
+    await updater.apply_update()
+
+    assert fake.headers == [{"X-Updater-Token": "test-token"}]
+
+
+async def test_apply_update_refuses_when_daemon_returns_garbage(monkeypatch):
+    use_fake_client(monkeypatch, {"/apply": httpx.Response(200, content=b"not json")})
+
+    result = await updater.apply_update()
+
+    assert result == {"accepted": False, "reason": "updater returned an invalid response"}
