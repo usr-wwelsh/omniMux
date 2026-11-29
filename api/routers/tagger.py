@@ -13,7 +13,7 @@ from db.database import get_db
 from db.models import TrackFlags, TagSnapshot
 from routers.auth import get_current_user, require_non_guest, UserContext
 from services import albums
-from services.discovery import fingerprint_lookup, lastfm_album_tracks, lookup_genre
+from services.discovery import fingerprint_lookup, album_tracks, lookup_genre
 from services.metadata import _primary_artist
 from services.navidrome import trigger_scan
 from services import tagger
@@ -514,8 +514,8 @@ async def album_track_order(
             if tracks:
                 return tracks
 
-    # Fall back to Last.fm text search
-    return await lastfm_album_tracks(artist, album)
+    # Fall back to MusicBrainz text search
+    return await album_tracks(artist, album)
 
 
 @router.post("/tagger/reorder-album")

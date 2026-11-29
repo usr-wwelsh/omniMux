@@ -5,15 +5,15 @@ from pydantic import BaseModel
 
 from routers.auth import get_current_user, UserContext
 from services import cache
-from services.discovery import lastfm_artist_info, lastfm_album_info
+from services.discovery import artist_info, album_info
 
 router = APIRouter()
 
 # Bios and release notes effectively never change, and the upstream APIs are
-# rate-limited across every omniMux install sharing the bundled key.
+# rate-limited and shared by every omniMux install.
 _CONTEXT_TTL = 30 * 24 * 3600
-_MISS_TTL = 6 * 3600  # retry empty results the same day rather than in a month
-_LOOKUP_TIMEOUT = 12.0
+_MISS_TTL = 15 * 60  # upstream 503s look like misses, so retry soon
+_LOOKUP_TIMEOUT = 30.0
 
 
 class ArtistContext(BaseModel):
@@ -21,8 +21,6 @@ class ArtistContext(BaseModel):
     bio: str = ""
     url: str = ""
     tags: list[str] = []
-    listeners: int = 0
-    playcount: int = 0
     similar: list[dict] = []
     type: str = ""
     origin: str = ""
@@ -40,8 +38,6 @@ class AlbumContext(BaseModel):
     wiki: str = ""
     url: str = ""
     tags: list[str] = []
-    listeners: int = 0
-    playcount: int = 0
     found: bool = False
 
 
@@ -70,7 +66,7 @@ async def artist_context(
     user: UserContext = Depends(get_current_user),
 ):
     key = f"ctx:artist:{name.lower().strip()}"
-    data = await _cached_lookup(key, lambda: lastfm_artist_info(name))
+    data = await _cached_lookup(key, lambda: artist_info(name))
     return ArtistContext(**data)
 
 
@@ -81,5 +77,5 @@ async def album_context(
     user: UserContext = Depends(get_current_user),
 ):
     key = f"ctx:album:{artist.lower().strip()}:{album.lower().strip()}"
-    data = await _cached_lookup(key, lambda: lastfm_album_info(artist, album))
+    data = await _cached_lookup(key, lambda: album_info(artist, album))
     return AlbumContext(**data)

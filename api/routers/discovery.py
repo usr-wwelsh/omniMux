@@ -10,7 +10,7 @@ from db.database import get_db
 from db.models import Download
 from routers.auth import get_current_user, UserContext
 from services import cache
-from services.discovery import lastfm_similar, enrich_images
+from services.discovery import similar_tracks, enrich_images
 from services.navidrome import get_frequent_albums
 
 router = APIRouter()
@@ -18,6 +18,23 @@ router = APIRouter()
 _DISCOVER_TTL = 3600
 _IMG_TTL = 7 * 24 * 3600
 _IMG_MISS_TTL = 600  # retry failures after 10 min instead of poisoning for a week
+_SEED_BUDGET = 20.0  # stay under the reverse proxy's timeout; lookups are cached, so the next load goes further
+
+
+async def _gather_within(coros, timeout: float) -> list[list]:
+    tasks = [asyncio.ensure_future(c) for c in coros]
+    await asyncio.wait(tasks, timeout=timeout)
+    results: list[list] = []
+    for task in tasks:
+        if not task.done():
+            task.cancel()
+            results.append([])
+        elif task.exception():
+            results.append([])
+        else:
+            results.append(task.result())
+    await asyncio.gather(*tasks, return_exceptions=True)
+    return results
 
 
 class DiscoverResult(BaseModel):
@@ -55,7 +72,7 @@ async def discover(
     owned_artists: set[str] = {a.lower().strip() for _, a in rows}
 
     # Tracks with no real artist metadata (download_worker falls back to
-    # "Unknown") can't seed a meaningful recommendation — Last.fm has nothing
+    # "Unknown") can't seed a meaningful recommendation — there is nothing to look up
     # to look up and the UI badge would just read "Because you like Unknown".
     seedable_rows = [(t, a) for t, a in rows if a.lower().strip() not in ("", "unknown")]
 
@@ -89,8 +106,10 @@ async def discover(
         if len(seen_fav) >= 6:
             break
 
-    tasks = [lastfm_similar(artist, title, limit=50) for title, artist, _ in seeds]
-    results = await asyncio.gather(*tasks)
+    results = await _gather_within(
+        [similar_tracks(artist, title, limit=50) for title, artist, _ in seeds],
+        _SEED_BUDGET,
+    )
 
     all_tracks = []
     for (_, seed_art, is_fav), tracks in zip(seeds, results):
@@ -132,7 +151,7 @@ async def discover(
         for t in suggestions
     ]
 
-    # Avoid caching tiny result sets — usually means Last.fm rate-limited us.
+    # Avoid caching tiny result sets — usually means upstream rate-limited us.
     if len(results_out) >= max(10, limit // 5):
         cache.set(cache_key, results_out, _DISCOVER_TTL)
     return results_out

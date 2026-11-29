@@ -1,9 +1,9 @@
 import asyncio
-import html
 import json
 import os
 import re
 import subprocess
+from urllib.parse import quote
 
 import httpx
 
@@ -11,7 +11,6 @@ from services import albums, cache
 
 _CK = bytes([0x4f, 0x2a, 0x71, 0x93, 0x1c, 0x8b])
 _AK = bytes([34, 66, 41, 247, 116, 185, 28, 91, 38, 220])
-_LK = bytes([42, 28, 73, 164, 125, 237, 124, 26, 69, 245, 126, 185, 42, 78, 66, 165, 43, 237, 42, 31, 68, 164, 127, 179, 118, 30, 67, 161, 37, 237, 45, 19])
 
 
 def _dk(data: bytes) -> str:
@@ -19,7 +18,6 @@ def _dk(data: bytes) -> str:
 
 
 ACOUSTID_KEY = os.environ.get("ACOUSTID_KEY") or _dk(_AK)
-LASTFM_KEY = os.environ.get("LASTFM_KEY") or _dk(_LK)
 _MB_HEADERS = {"User-Agent": "omniMux/0.1 (omnimux.wwel.sh)"}
 
 
@@ -215,23 +213,6 @@ async def mb_search_release(artist: str, album: str) -> dict | None:
     }
 
 
-_LASTFM_PLACEHOLDER = "2a96cbd8b46e442fc41c2b86b821562f"
-
-
-def _best_image(images) -> str:
-    if not images or not isinstance(images, list):
-        return ""
-    for size in ("extralarge", "large", "medium", "small"):
-        for img in images:
-            if not isinstance(img, dict):
-                continue
-            if img.get("size") == size and img.get("#text"):
-                url = img["#text"]
-                if _LASTFM_PLACEHOLDER not in url:
-                    return url
-    return ""
-
-
 async def _musicbrainz_artwork(artist: str, title: str) -> str:
     """Fetch album artwork from MusicBrainz Cover Art Archive."""
     try:
@@ -309,118 +290,6 @@ async def enrich_images(tracks: list[dict]) -> list[dict]:
     return tracks
 
 
-_LASTFM_SEM = asyncio.Semaphore(4)
-
-
-async def _lastfm_call(client: httpx.AsyncClient, params: dict) -> dict:
-    """Throttled Last.fm GET with retry. Returns parsed JSON or {}."""
-    async with _LASTFM_SEM:
-        for attempt in range(3):
-            try:
-                resp = await client.get("https://ws.audioscrobbler.com/2.0/", params=params)
-                if resp.status_code == 200:
-                    return resp.json()
-                if resp.status_code == 429:
-                    await asyncio.sleep(0.8 * (attempt + 1))
-                    continue
-            except Exception:
-                pass
-            await asyncio.sleep(0.4 * (2 ** attempt))
-    return {}
-
-
-async def lastfm_similar(artist: str, title: str, limit: int = 10) -> list[dict]:
-    """Return similar tracks from Last.fm. Falls back to artist.getSimilar if track is unknown."""
-    async with httpx.AsyncClient(timeout=10) as client:
-        data = await _lastfm_call(client, {
-            "method": "track.getSimilar",
-            "artist": artist,
-            "track": title,
-            "api_key": LASTFM_KEY,
-            "format": "json",
-            "limit": limit,
-        })
-        tracks = data.get("similartracks", {}).get("track", [])
-        if tracks:
-            return [
-                {
-                    "artist": t["artist"]["name"],
-                    "title": t["name"],
-                    "image": _best_image(t.get("image", [])),
-                    "score": float(t.get("match", 0)),
-                }
-                for t in tracks
-            ]
-
-        data = await _lastfm_call(client, {
-            "method": "artist.getSimilar",
-            "artist": artist,
-            "api_key": LASTFM_KEY,
-            "format": "json",
-            "limit": limit,
-        })
-        similar_artists = data.get("similarartists", {}).get("artist", [])
-        if not similar_artists:
-            return []
-
-        async def _top_tracks(name: str, artist_score: float) -> list[dict]:
-            d = await _lastfm_call(client, {
-                "method": "artist.getTopTracks",
-                "artist": name,
-                "api_key": LASTFM_KEY,
-                "format": "json",
-                "limit": 3,
-            })
-            top = d.get("toptracks", {}).get("track", [])
-            return [
-                {"artist": name, "title": t["name"], "image": _best_image(t.get("image", [])), "score": artist_score}
-                for t in top
-            ]
-
-        nested = await asyncio.gather(*[
-            _top_tracks(sa["name"], float(sa.get("match", 0)))
-            for sa in similar_artists[:15] if sa.get("name")
-        ], return_exceptions=True)
-        return [t for result in nested if isinstance(result, list) for t in result]
-
-
-_TAG_RE = re.compile(r"<[^>]+>")
-# Last.fm appends this boilerplate to every bio; the link is preserved separately
-# as the attribution URL, so drop the sentence itself.
-_READ_MORE_RE = re.compile(r"\s*Read more on Last\.fm.*$", re.IGNORECASE | re.DOTALL)
-_USER_CONTENT_RE = re.compile(r"\s*User-contributed text is available under.*$", re.IGNORECASE | re.DOTALL)
-
-
-def _clean_bio(raw: str) -> str:
-    """Last.fm bios are HTML fragments with trailing attribution boilerplate."""
-    if not raw:
-        return ""
-    text = _TAG_RE.sub("", raw)
-    text = html.unescape(text)
-    text = _READ_MORE_RE.sub("", text)
-    text = _USER_CONTENT_RE.sub("", text)
-    return text.strip()
-
-
-def _tag_names(container, limit: int = 8) -> list[str]:
-    """Last.fm returns tags as {'tag': [...]}, a bare dict, or '' when empty."""
-    if not isinstance(container, dict):
-        return []
-    tags = container.get("tag", [])
-    if isinstance(tags, dict):
-        tags = [tags]
-    if not isinstance(tags, list):
-        return []
-    return [t["name"] for t in tags if isinstance(t, dict) and t.get("name")][:limit]
-
-
-def _as_int(value) -> int:
-    try:
-        return int(value)
-    except (ValueError, TypeError):
-        return 0
-
-
 _MB_SEM = asyncio.Semaphore(1)
 _MB_MIN_INTERVAL = 1.1  # MusicBrainz allows ~1 req/s for anonymous clients
 _mb_last_call = 0.0
@@ -455,7 +324,7 @@ async def _musicbrainz_artist(mbid: str) -> dict:
         return {}
     data = await _musicbrainz_get(
         f"https://musicbrainz.org/ws/2/artist/{mbid}",
-        {"fmt": "json", "inc": "artist-rels"},
+        {"fmt": "json", "inc": "artist-rels+genres+url-rels"},
     )
     if not data:
         return {}
@@ -487,6 +356,9 @@ async def _musicbrainz_artist(mbid: str) -> dict:
             bucket.append(name)
     out["members"] = members[:12]
     out["member_of"] = member_of[:12]
+    out["name"] = data.get("name") or ""
+    out["genres"] = _genre_names(data)
+    out["wikidata"] = _wikidata_id(data)
     return out
 
 
@@ -564,45 +436,164 @@ async def lookup_genre(artist: str, album: str | None) -> str:
     return genre
 
 
-async def lastfm_artist_info(artist: str) -> dict:
-    """Biography, tags, popularity, and similar artists for an artist."""
-    async with httpx.AsyncClient(timeout=10) as client:
-        data = await _lastfm_call(client, {
-            "method": "artist.getInfo",
-            "artist": artist,
-            "api_key": LASTFM_KEY,
-            "format": "json",
-            "autocorrect": "1",
-        })
+_LB_LABS = "https://labs.api.listenbrainz.org"
+_LB_SIMILARITY = "session_based_days_9000_session_300_contribution_5_threshold_15_limit_50_skip_30"
+_OPEN_SEM = asyncio.Semaphore(8)
+_MATCH_CACHE_TTL = 30 * 24 * 3600
+_MIN_SEARCH_SCORE = 90
 
-    info = data.get("artist")
-    if not isinstance(info, dict):
+
+async def _open_get(url: str, params: dict | None = None):
+    """Throttled GET against a public JSON API (ListenBrainz, Wikidata, Wikipedia).
+    Returns parsed JSON, or {} on any failure."""
+    async with _OPEN_SEM:
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=10) as client:
+                    resp = await client.get(url, params=params, headers=_MB_HEADERS)
+                if resp.status_code == 200:
+                    return resp.json()
+                if resp.status_code not in (429, 502, 503):
+                    return {}
+            except Exception:
+                pass
+            await asyncio.sleep(0.5 * (attempt + 1))
+    return {}
+
+
+def _lucene(value: str) -> str:
+    return value.replace("\\", " ").replace('"', " ").strip()
+
+
+def _genre_names(entity: dict, limit: int = 8) -> list[str]:
+    genres = [g for g in (entity.get("genres") or []) if isinstance(g, dict) and g.get("name")]
+    genres.sort(key=lambda g: (-(g.get("count") or 0), g["name"]))
+    return [g["name"] for g in genres][:limit]
+
+
+def _wikidata_id(entity: dict) -> str:
+    for rel in entity.get("relations") or []:
+        if isinstance(rel, dict) and rel.get("type") == "wikidata":
+            resource = (rel.get("url") or {}).get("resource", "")
+            qid = resource.rstrip("/").rsplit("/", 1)[-1]
+            if re.fullmatch(r"Q\d+", qid):
+                return qid
+    return ""
+
+
+def _wiki_text(summary) -> str:
+    if not isinstance(summary, dict) or summary.get("type") == "disambiguation":
+        return ""
+    return (summary.get("extract") or "").strip()
+
+
+async def _wikipedia(wikidata_id: str) -> dict:
+    """English Wikipedia lead paragraph and page URL for a Wikidata item."""
+    if not wikidata_id:
+        return {}
+    entities = await _open_get("https://www.wikidata.org/w/api.php", {
+        "action": "wbgetentities",
+        "ids": wikidata_id,
+        "props": "sitelinks",
+        "sitefilter": "enwiki",
+        "format": "json",
+    })
+    entity = (entities.get("entities") or {}).get(wikidata_id) or {}
+    title = ((entity.get("sitelinks") or {}).get("enwiki") or {}).get("title")
+    if not title:
+        return {}
+    summary = await _open_get(
+        "https://en.wikipedia.org/api/rest_v1/page/summary/" + quote(title.replace(" ", "_"), safe="")
+    )
+    text = _wiki_text(summary)
+    if not text:
+        return {}
+    page = ((summary.get("content_urls") or {}).get("desktop") or {}).get("page", "")
+    return {"text": text, "url": page}
+
+
+def _artist_credit_name(entity: dict, fallback: str) -> str:
+    credit = entity.get("artist-credit") or []
+    return (credit[0].get("name") if credit and isinstance(credit[0], dict) else "") or fallback
+
+
+async def _find_artist(name: str) -> dict:
+    """MusicBrainz ID and canonical name for an artist name; {} when no confident match."""
+    key = f"mb-artist:{name.lower().strip()}"
+    cached = cache.json_get(key, _MATCH_CACHE_TTL)
+    if cached:
+        return cached
+    data = await _musicbrainz_get(
+        "https://musicbrainz.org/ws/2/artist",
+        {"query": f'artist:"{_lucene(name)}"', "fmt": "json", "limit": 5},
+    )
+    candidates = [
+        a for a in data.get("artists") or []
+        if a.get("id") and (a.get("score") or 0) >= _MIN_SEARCH_SCORE
+    ]
+    if not candidates:
+        return {}
+    exact = [a for a in candidates if (a.get("name") or "").casefold() == name.casefold().strip()]
+    best = (exact or candidates)[0]
+    match = {"mbid": best["id"], "name": best.get("name") or name}
+    cache.json_set(key, match)
+    return match
+
+
+async def _similar_artists(mbid: str) -> list[dict]:
+    data = await _open_get(f"{_LB_LABS}/similar-artists/json", {
+        "artist_mbids": mbid,
+        "algorithm": _LB_SIMILARITY,
+    })
+    return [a for a in data if isinstance(a, dict) and a.get("name")] if isinstance(data, list) else []
+
+
+_MUSICIAN_RE = re.compile(
+    r"\b(band|musician|singer|rapper|dj|producer|group|duo|trio|composer|songwriter|vocalist|"
+    r"guitarist|bassist|drummer|pianist|saxophonist|rock|pop|hip hop|reggae|jazz|artist)\b",
+    re.IGNORECASE,
+)
+
+
+async def _wikidata_artist(name: str) -> str:
+    """Wikidata item for a musical act found by exact name. Needs no MusicBrainz
+    round-trip, so bios still load when MusicBrainz is rate-limiting us."""
+    data = await _open_get("https://www.wikidata.org/w/api.php", {
+        "action": "wbsearchentities",
+        "search": name,
+        "language": "en",
+        "type": "item",
+        "limit": 7,
+        "format": "json",
+    })
+    for hit in data.get("search") or [] if isinstance(data, dict) else []:
+        same_name = (hit.get("label") or "").casefold() == name.casefold().strip()
+        if same_name and _MUSICIAN_RE.search(hit.get("description") or ""):
+            return hit.get("id", "")
+    return ""
+
+
+async def artist_info(artist: str) -> dict:
+    """Biography, genres, line-up, and similar artists for an artist."""
+    match = await _find_artist(artist)
+    mbid = match.get("mbid", "")
+    mb = await _musicbrainz_artist(mbid) if mbid else {}
+
+    wikidata_id = mb.get("wikidata") or await _wikidata_artist(artist)
+    wiki, similar = await asyncio.gather(
+        _wikipedia(wikidata_id),
+        _similar_artists(mbid) if mbid else _empty_list(),
+    )
+    if not (mb or wiki):
         return {}
 
-    bio = info.get("bio") if isinstance(info.get("bio"), dict) else {}
-    stats = info.get("stats") if isinstance(info.get("stats"), dict) else {}
-    similar_raw = info.get("similar") if isinstance(info.get("similar"), dict) else {}
-    similar = similar_raw.get("artist", [])
-    if isinstance(similar, dict):
-        similar = [similar]
-
-    out = {
-        "name": info.get("name", artist),
-        "mbid": info.get("mbid", ""),
-        "url": info.get("url", ""),
-        "bio": _clean_bio(bio.get("content", "") or bio.get("summary", "")),
-        "tags": _tag_names(info.get("tags")),
-        "listeners": _as_int(stats.get("listeners")),
-        "playcount": _as_int(stats.get("playcount")),
-        "similar": [
-            {"name": s["name"], "url": s.get("url", "")}
-            for s in similar
-            if isinstance(s, dict) and s.get("name")
-        ][:8],
-    }
-
-    mb = await _musicbrainz_artist(out["mbid"])
-    out.update({
+    return {
+        "name": mb.get("name") or match.get("name") or artist,
+        "mbid": mbid if mb else "",
+        "url": wiki.get("url") or (f"https://musicbrainz.org/artist/{mbid}" if mb else ""),
+        "bio": wiki.get("text", ""),
+        "tags": mb.get("genres", []),
+        "similar": [{"name": s["name"], "url": ""} for s in similar[:8]],
         "type": mb.get("type", ""),
         "origin": mb.get("origin", ""),
         "country": mb.get("country", ""),
@@ -610,56 +601,194 @@ async def lastfm_artist_info(artist: str) -> dict:
         "ended": mb.get("ended", ""),
         "members": mb.get("members", []),
         "member_of": mb.get("member_of", []),
-    })
-    return out
-
-
-async def lastfm_album_info(artist: str, album: str) -> dict:
-    """Release notes, tags, and popularity for an album."""
-    async with httpx.AsyncClient(timeout=10) as client:
-        data = await _lastfm_call(client, {
-            "method": "album.getInfo",
-            "artist": artist,
-            "album": album,
-            "api_key": LASTFM_KEY,
-            "format": "json",
-            "autocorrect": "1",
-        })
-
-    info = data.get("album")
-    if not isinstance(info, dict):
-        return {}
-
-    # wiki.published is the Last.fm edit timestamp, not a release date — omitted
-    # deliberately, the album's own year tag is the trustworthy source.
-    wiki = info.get("wiki") if isinstance(info.get("wiki"), dict) else {}
-    return {
-        "name": info.get("name", album),
-        "artist": info.get("artist", artist),
-        "mbid": info.get("mbid", ""),
-        "url": info.get("url", ""),
-        "wiki": _clean_bio(wiki.get("content", "") or wiki.get("summary", "")),
-        "tags": _tag_names(info.get("tags")),
-        "listeners": _as_int(info.get("listeners")),
-        "playcount": _as_int(info.get("playcount")),
     }
 
 
-async def lastfm_album_tracks(artist: str, album: str) -> list[dict]:
-    """Return tracks in album order from Last.fm. Each dict has 'title' and 'rank'."""
-    async with httpx.AsyncClient(timeout=10) as client:
-        data = await _lastfm_call(client, {
-            "method": "album.getInfo",
-            "artist": artist,
-            "album": album,
-            "api_key": LASTFM_KEY,
-            "format": "json",
-        })
-    tracks = data.get("album", {}).get("tracks", {}).get("track", [])
-    if not isinstance(tracks, list):
-        tracks = [tracks] if tracks else []
-    return [
-        {"title": t["name"], "rank": int(t.get("@attr", {}).get("rank", i + 1))}
-        for i, t in enumerate(tracks)
-        if t.get("name")
+async def _empty_list() -> list:
+    return []
+
+
+async def album_info(artist: str, album: str) -> dict:
+    """Release notes and genres for an album."""
+    search = await _musicbrainz_get(
+        "https://musicbrainz.org/ws/2/release-group",
+        {"query": f'releasegroup:"{_lucene(album)}" AND artist:"{_lucene(artist)}"', "fmt": "json", "limit": 5},
+    )
+    target = albums.norm_album(album)
+    groups = [
+        g for g in search.get("release-groups") or []
+        if g.get("id") and (g.get("score") or 0) >= _MIN_SEARCH_SCORE
     ]
+    if not groups:
+        return {}
+    best = next((g for g in groups if albums.norm_album(g.get("title", "")) == target), groups[0])
+
+    detail = await _musicbrainz_get(
+        f"https://musicbrainz.org/ws/2/release-group/{best['id']}",
+        {"fmt": "json", "inc": "genres+url-rels"},
+    )
+    wiki = await _wikipedia(_wikidata_id(detail))
+    return {
+        "name": best.get("title") or album,
+        "artist": _artist_credit_name(best, artist),
+        "mbid": best["id"],
+        "url": wiki.get("url") or f"https://musicbrainz.org/release-group/{best['id']}",
+        "wiki": wiki.get("text", ""),
+        "tags": _genre_names(detail),
+    }
+
+
+async def album_tracks(artist: str, album: str) -> list[dict]:
+    """Tracks in album order from MusicBrainz. Each dict has 'title' and 'rank'."""
+    data = await _musicbrainz_get(
+        "https://musicbrainz.org/ws/2/release",
+        {"query": f'release:"{_lucene(album)}" AND artist:"{_lucene(artist)}"', "fmt": "json", "limit": 5},
+    )
+    target = albums.norm_album(album)
+    releases = [r for r in data.get("releases") or [] if r.get("id")]
+    releases = [r for r in releases if albums.norm_album(r.get("title", "")) == target]
+    if not releases:
+        return []
+    best = max(releases, key=lambda r: r.get("score") or 0)
+
+    release = await _musicbrainz_get(
+        f"https://musicbrainz.org/ws/2/release/{best['id']}",
+        {"inc": "recordings", "fmt": "json"},
+    )
+    tracks = []
+    for medium in release.get("media") or []:
+        offset = (medium.get("position") or 1) - 1
+        for t in medium.get("tracks") or []:
+            tracks.append({"title": t.get("title", ""), "rank": (t.get("position") or 0) + offset * 1000})
+    return tracks
+
+
+def _cover_url(release_mbid, caa_id) -> str:
+    if not release_mbid or not caa_id:
+        return ""
+    return f"https://coverartarchive.org/release/{release_mbid}/{caa_id}-250.jpg"
+
+
+def _normalised(items: list[dict], limit: int) -> list[dict]:
+    top = max((i["score"] for i in items), default=0) or 1
+    return [{**i, "score": i["score"] / top} for i in items[:limit]]
+
+
+_TOPIC_SUFFIX_RE = re.compile(r"\s*-\s*topic\s*$", re.IGNORECASE)
+
+
+async def _search_recordings(query: str, artist: str) -> list[str]:
+    results = await _open_get(f"{_LB_LABS}/recording-search/json", {"query": query})
+    return [
+        r["recording_mbid"] for r in (results if isinstance(results, list) else [])
+        if r.get("recording_mbid") and (r.get("artist_credit_name") or "").casefold() == artist.casefold()
+    ]
+
+
+async def _similar_recordings(recording: str) -> list[dict]:
+    data = await _open_get(f"{_LB_LABS}/similar-recordings/json", {
+        "recording_mbids": recording,
+        "algorithm": _LB_SIMILARITY,
+    })
+    return [
+        {
+            "artist": r["artist_credit_name"],
+            "title": r["recording_name"],
+            "image": _cover_url(r.get("caa_release_mbid"), r.get("caa_id")),
+            "score": float(r.get("score") or 0),
+        }
+        for r in (data if isinstance(data, list) else [])
+        if r.get("recording_name") and r.get("artist_credit_name")
+    ]
+
+
+_SEED_CANDIDATES = 4
+_NEIGHBOUR_ARTISTS = 5
+_TRACKS_PER_NEIGHBOUR = 2
+_PARENS_RE = re.compile(r"\s*[\(\[].*?[\)\]]")
+
+
+def _seed_variants(artist: str, title: str) -> list[tuple[str, str]]:
+    """The seed as given, then as 'Artist - Title' split out of an uploader's title."""
+    artist = _TOPIC_SUFFIX_RE.sub("", artist).strip()
+    variants = [(artist, title)]
+    left, sep, right = title.partition(" - ")
+    if sep and left.strip() and right.strip():
+        variants.append((left.strip(), right.strip()))
+    return variants
+
+
+async def _recording_artist(recording: str) -> str:
+    data = await _open_get("https://api.listenbrainz.org/1/metadata/recording/", {
+        "recording_mbids": recording,
+        "inc": "artist",
+    })
+    artists = ((data.get(recording) or {}).get("artist") or {}).get("artists") if isinstance(data, dict) else None
+    return (artists[0].get("artist_mbid") or "") if artists else ""
+
+
+async def _artist_tracks(name: str, score: float) -> list[dict]:
+    key = f"lb-artist-tracks:{name.lower().strip()}"
+    cached = cache.json_get(key, _MATCH_CACHE_TTL)
+    if cached is None:
+        results = await _open_get(f"{_LB_LABS}/recording-search/json", {"query": name})
+        cached = [
+            {"artist": r["artist_credit_name"], "title": r["recording_name"], "image": ""}
+            for r in (results if isinstance(results, list) else [])
+            if r.get("recording_name") and (r.get("artist_credit_name") or "").casefold() == name.casefold()
+        ][:_TRACKS_PER_NEIGHBOUR]
+        if cached:
+            cache.json_set(key, cached)
+    return [{**t, "score": score} for t in cached]
+
+
+async def _similar_via_artist(candidates: list[str], limit: int) -> list[dict]:
+    for recording in candidates[:1]:
+        mbid = await _recording_artist(recording)
+        if not mbid:
+            continue
+        neighbours = (await _similar_artists(mbid))[:_NEIGHBOUR_ARTISTS]
+        nested = await asyncio.gather(
+            *[_artist_tracks(n["name"], float(n.get("score") or 0)) for n in neighbours],
+            return_exceptions=True,
+        )
+        return _normalised([t for r in nested if isinstance(r, list) for t in r], limit)
+    return []
+
+
+async def _similar_from(artist: str, title: str, limit: int) -> list[dict]:
+    key = f"lb-recording:{artist.lower()}:{title.lower().strip()}"
+    cached = cache.json_get(key, _MATCH_CACHE_TTL)
+    candidates = [cached["mbid"]] if cached and cached.get("mbid") else []
+    if not candidates:
+        found = await _search_recordings(f"{_PARENS_RE.sub('', title).strip()} {artist}", artist)
+        if len(found) < _SEED_CANDIDATES:
+            found += await _search_recordings(artist, artist)
+        candidates = list(dict.fromkeys(found))[:_SEED_CANDIDATES]
+
+    for recording in candidates:
+        similar = await _similar_recordings(recording)
+        if similar:
+            cache.json_set(key, {"mbid": recording})
+            return _normalised(similar, limit)
+    return await _similar_via_artist(candidates, limit)
+
+
+_SIMILAR_TTL = 7 * 24 * 3600
+_CACHED_TRACKS = 100
+
+
+async def similar_tracks(artist: str, title: str, limit: int = 10) -> list[dict]:
+    """Tracks similar to the seed, from ListenBrainz data only (never MusicBrainz,
+    so it isn't rate-limited). Per-recording listening-session similarity first;
+    niche recordings often lack it, so fall back to similar artists' recordings."""
+    key = f"lb-similar:{artist.lower().strip()}:{title.lower().strip()}"
+    cached = cache.json_get(key, _SIMILAR_TTL)
+    if cached is not None:
+        return cached[:limit]
+    for seed_artist, seed_title in _seed_variants(artist, title):
+        similar = await _similar_from(seed_artist, seed_title, _CACHED_TRACKS)
+        if similar:
+            cache.json_set(key, similar)
+            return similar[:limit]
+    return []
