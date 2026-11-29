@@ -118,12 +118,6 @@
     wikiExpanded || !wikiIsLong ? context.wiki : context.wiki.slice(0, WIKI_PREVIEW_CHARS).trimEnd() + '…',
   );
 
-  function formatCount(n: number): string {
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
-    return String(n);
-  }
-
   let missingTracks = $state<YouTubeResult[]>([]);
   let cachedIds = $state<Set<string>>(new Set());
   let downloadingIds = $state<Map<string, number>>(new Map());
@@ -284,9 +278,9 @@
     fixResult = null;
     try {
       let refTitles: string[] = [];
-      const lfmTracks = await api.albumTrackOrder(album.artist, album.name);
-      if (lfmTracks.length) {
-        refTitles = lfmTracks.sort((a, b) => a.rank - b.rank).map((t) => t.title);
+      const mbTracks = await api.albumTrackOrder(album.artist, album.name);
+      if (mbTracks.length) {
+        refTitles = mbTracks.sort((a, b) => a.rank - b.rank).map((t) => t.title);
       } else {
         const ytTracks = await api.getYouTubeAlbumTracks(album.artist, album.name);
         refTitles = ytTracks.map((t) => t.title);
@@ -311,18 +305,18 @@
     fixing = true;
     fixResult = null;
     try {
-      // Last.fm first (matches MusicBrainz names from AcousticID retag), fall back to YTM
+      // MusicBrainz first (matches names from AcousticID retag), fall back to YTM
       let refTitles: string[] = [];
-      const lfmTracks = await api.albumTrackOrder(album.artist, album.name);
-      if (lfmTracks.length) {
-        refTitles = lfmTracks.sort((a, b) => a.rank - b.rank).map((t) => t.title);
+      const mbTracks = await api.albumTrackOrder(album.artist, album.name);
+      if (mbTracks.length) {
+        refTitles = mbTracks.sort((a, b) => a.rank - b.rank).map((t) => t.title);
       } else {
         const ytTracks = await api.getYouTubeAlbumTracks(album.artist, album.name);
         refTitles = ytTracks.map((t) => t.title);
       }
 
       if (!refTitles.length) {
-        fixResult = 'Album not found on Last.fm or YouTube Music.';
+        fixResult = 'Album not found on MusicBrainz or YouTube Music.';
         return;
       }
 
@@ -495,10 +489,8 @@
         {/if}
 
         <p class="about-attribution">
-          {#if context.listeners > 0}
-            {formatCount(context.listeners)} listeners ·
-          {/if}
-          Info from <a href={context.url} target="_blank" rel="noopener noreferrer">Last.fm</a>, CC BY-SA
+          Info from <a href={context.url} target="_blank" rel="noopener noreferrer">{context.url.includes('wikipedia.org') ? 'Wikipedia' : 'MusicBrainz'}</a>{#if context.url.includes('wikipedia.org')}
+            and <a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">MusicBrainz</a>{/if}, CC BY-SA
         </p>
       </section>
     {/if}

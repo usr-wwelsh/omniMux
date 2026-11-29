@@ -35,12 +35,6 @@
     return parts.join(' · ');
   });
 
-  function formatCount(n: number): string {
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-    if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
-    return String(n);
-  }
-
   let playingAll = $state(false);
   let showAllAlbums = $state(false);
   let ytAlbumsVisible = $state(5);
@@ -218,11 +212,9 @@
         {/if}
 
         <p class="about-attribution">
-          {#if context.listeners > 0}
-            {formatCount(context.listeners)} listeners ·
-          {/if}
-          Info from <a href={context.url} target="_blank" rel="noopener noreferrer">Last.fm</a>
-          and <a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">MusicBrainz</a>, CC BY-SA
+          Info from <a href={context.url} target="_blank" rel="noopener noreferrer">{context.url.includes('wikipedia.org') ? 'Wikipedia' : 'MusicBrainz'}</a>{#if context.url.includes('wikipedia.org')},
+          <a href="https://musicbrainz.org" target="_blank" rel="noopener noreferrer">MusicBrainz</a>{/if}
+          and <a href="https://listenbrainz.org" target="_blank" rel="noopener noreferrer">ListenBrainz</a>, CC BY-SA
         </p>
       </section>
     {/if}

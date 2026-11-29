@@ -81,8 +81,6 @@ export interface ArtistContext {
   bio: string;
   url: string;
   tags: string[];
-  listeners: number;
-  playcount: number;
   similar: { name: string; url: string }[];
   type: string;
   origin: string;
@@ -100,8 +98,6 @@ export interface AlbumContext {
   wiki: string;
   url: string;
   tags: string[];
-  listeners: number;
-  playcount: number;
   found: boolean;
 }
 
