@@ -1,4 +1,4 @@
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -34,7 +34,7 @@ RUN case "$TARGETARCH" in \
     && echo "${sha}  /mood/mood" | sha256sum -c - \
     && chmod 755 /mood/mood
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ARG TARGETARCH
 RUN apt-get update && apt-get install -y --no-install-recommends \
