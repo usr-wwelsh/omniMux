@@ -37,12 +37,12 @@ RUN case "$TARGETARCH" in \
 FROM python:3.15-slim
 
 ARG TARGETARCH
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     quickjs \
     $([ "$TARGETARCH" = "amd64" ] || echo libchromaprint-tools) \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=mwader/static-ffmpeg@sha256:a8090df5f5608daef387e1b2e93b98aaacb4d92153ad904e7d715c725724fca4 /ffmpeg /ffprobe /usr/local/bin/
+COPY --from=mwader/static-ffmpeg:9.1@sha256:dd09509d8c2152bfa601c8c20e3dd166bde906d37951b9f7e8bbd922267f5ac9 /ffmpeg /ffprobe /usr/local/bin/
 COPY --from=builder /fpcalc/ /usr/local/bin/
 COPY --from=builder /mood/mood /usr/local/bin/mood
 COPY --from=builder /opt/venv /opt/venv
