@@ -3,6 +3,8 @@ name: Images
 on:
   push:
     tags: ["v*"]
+  schedule:
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -41,7 +43,22 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.service }}
+          load: true
+          pull: true
+          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: omnimux-${{ matrix.service }}:candidate
+          cache-from: type=gha,scope=${{ matrix.service }}
+      - uses: anchore/scan-action@e1165082ffb1fe366ebaf02d8526e7c4989ea9d2
+        with:
+          image: omnimux-${{ matrix.service }}:candidate
+          fail-build: true
+          only-fixed: true
+          severity-cutoff: critical
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.service }}
           platforms: linux/amd64,linux/arm64
+          pull: true
           push: true
           build-args: APP_VERSION=${{ steps.meta.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
