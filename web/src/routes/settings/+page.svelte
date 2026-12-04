@@ -9,6 +9,7 @@
   } from '#lib/stores/autodj';
   import { auth, isGuest, login } from '#lib/auth';
   import { api, type KnownDevice } from '#lib/api';
+  import OfflineStorage from '../../components/OfflineStorage.svelte';
 
   const themes: { value: Theme; label: string; description: string }[] = [
     { value: 'spotify', label: 'Spotify', description: 'Dark green — the default look' },
@@ -407,6 +408,8 @@
     </p>
   </section>
   {/if}
+
+  <OfflineStorage />
 
   <section class="settings-section">
     <h2 class="section-title">About</h2>
