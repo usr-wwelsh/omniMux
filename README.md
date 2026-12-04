@@ -160,6 +160,7 @@ so a `git pull` never conflicts with values you've set locally:
 | `DATA_DIR` | `docker-compose.yml` | `/data` | Where the SQLite database is stored |
 | `JWT_SECRET` | `.env` | *(required)* | Signs and encrypts auth tokens — the API refuses to start if it's unset or a placeholder |
 | `UPDATER_TOKEN` | `.env` | *(blank)* | Auth for the opt-in auto-update helper (see Quick start above) — set for you by `deploy/install.sh` |
+| `MUSIC_PATH` | `.env` | `./data/music` | Host folder mounted as the music library — set it here, never in `docker-compose.yml` |
 
 </details>
 

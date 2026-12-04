@@ -5,7 +5,7 @@ services:
       - "4533:4533"
     volumes:
       - ./data/navidrome:/data
-      - ./data/music:/music
+      - ${MUSIC_PATH:-./data/music}:/music
     environment:
       ND_SCANSCHEDULE: "@every 1h"
       ND_LOGLEVEL: warn
@@ -21,7 +21,7 @@ services:
     ports:
       - "127.0.0.1:8800:8800"
     volumes:
-      - ./data/music:/music
+      - ${MUSIC_PATH:-./data/music}:/music
       - ./data/omnimux:/data
       # Opt-in auto-update helper's socket (see deploy/README.md). A no-op
       # until deploy/install.sh has run: Docker just creates an empty
