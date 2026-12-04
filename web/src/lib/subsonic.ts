@@ -51,6 +51,7 @@ interface RawSong {
   albumId: string;
   coverArt?: string;
   duration?: number;
+  size?: number;
   track?: number;
   year?: number;
   genre?: string;
@@ -179,6 +180,7 @@ export interface Song {
   albumId: string;
   coverArt?: string;
   duration: number;
+  size?: number;
   track?: number;
   year?: number;
   genre?: string;
@@ -202,7 +204,7 @@ function mapSong(s: RawSong): Song {
   return {
     id: s.id, title: s.title, artist: s.artist, artistId: s.artistId,
     album: s.album, albumId: s.albumId, coverArt: s.coverArt,
-    duration: s.duration || 0, track: s.track, year: s.year, genre: s.genre,
+    duration: s.duration || 0, size: s.size, track: s.track, year: s.year, genre: s.genre,
     bpm: s.bpm || undefined, path: s.path,
     playCount: s.playCount || 0, played: s.played,
   };
