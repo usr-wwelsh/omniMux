@@ -10,12 +10,20 @@
     showAlbum?: boolean;
     onRemove?: (index: number) => void;
     playlistsBySong?: Map<string, Playlist[]>;
+    selectable?: boolean;
+    selected?: Set<string>;
+    onToggle?: (id: string) => void;
+    savedIds?: Set<string>;
   }
 
-  let { songs, showAlbum = false, onRemove, playlistsBySong }: Props = $props();
+  let {
+    songs, showAlbum = false, onRemove, playlistsBySong,
+    selectable = false, selected = new Set<string>(), onToggle, savedIds = new Set<string>(),
+  }: Props = $props();
 
   function handlePlay(index: number) {
-    playQueue(songs, index);
+    if (selectable) onToggle?.(songs[index].id);
+    else playQueue(songs, index);
   }
 
   async function handleAddToQueue(e: MouseEvent, song: Song) {
@@ -49,7 +57,16 @@
     {@const inPlaylists = playlistsBySong?.get(song.id) ?? []}
     <div class="track-row" class:current={isCurrent} role="row">
       <button class="track-main" onclick={() => handlePlay(i)}>
-        {#if isCurrent}
+        {#if selectable}
+          <input
+            type="checkbox"
+            class="track-check"
+            checked={selected.has(song.id)}
+            aria-label={'Select ' + song.title}
+            onclick={(e) => e.stopPropagation()}
+            onchange={() => onToggle?.(song.id)}
+          />
+        {:else if isCurrent}
           <span class="track-num eq" class:paused={!$isPlaying}>
             <span></span><span></span><span></span>
           </span>
@@ -60,6 +77,11 @@
           <div class="track-title" class:current={isCurrent}>{song.title}</div>
           <div class="track-artist">{song.artist}{#if showAlbum} &middot; {song.album}{/if}</div>
         </div>
+        {#if savedIds.has(song.id)}
+          <span class="track-offline" title="Available offline">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+          </span>
+        {/if}
         <span class="track-duration">{formatTime(song.duration)}</span>
       </button>
       {#if inPlaylists.length > 0}
@@ -177,6 +199,18 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .track-check {
+    width: 24px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .track-offline {
+    display: flex;
+    color: var(--accent);
+    flex-shrink: 0;
   }
 
   .track-duration {

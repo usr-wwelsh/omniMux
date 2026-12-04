@@ -9,6 +9,70 @@
   import CoverPickerModal from '../../../../components/CoverPickerModal.svelte';
   import { hasCoverOverride } from '#lib/covers';
   import { refreshCurrentArt } from '#lib/stores/player';
+  import { listTracks } from '#lib/offlineStore';
+  import { downloadTracks, bytesToDownload, type DownloadResult } from '#lib/offlineDownload';
+  import { formatBytes } from '#lib/formatBytes';
+
+  let savedIds = $state<Set<string>>(new Set());
+  let selecting = $state(false);
+  let selected = $state<Set<string>>(new Set());
+  let confirmSave = $state(false);
+  let saving = $state(false);
+  let saveProgress = $state({ done: 0, total: 0 });
+  let saveResult = $state<DownloadResult | null>(null);
+  let saveAbort: AbortController | null = null;
+
+  async function refreshSaved(albumId: string) {
+    try {
+      savedIds = new Set((await listTracks(albumId)).map((t) => t.id));
+    } catch {
+      savedIds = new Set();
+    }
+  }
+
+  function startSelecting() {
+    selected = new Set(unsaved.map((s) => s.id));
+    saveResult = null;
+    selecting = true;
+  }
+
+  function stopSelecting() {
+    selecting = false;
+    confirmSave = false;
+    selected = new Set();
+  }
+
+  function toggleSelected(id: string) {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    selected = next;
+  }
+
+  async function runSave() {
+    if (!album || saving) return;
+    saving = true;
+    saveResult = null;
+    saveProgress = { done: 0, total: selectedSongs.length };
+    saveAbort = new AbortController();
+    await navigator.storage?.persist?.().catch(() => false);
+    saveResult = await downloadTracks(selectedSongs, undefined, {
+      signal: saveAbort.signal,
+      onProgress: (p) => (saveProgress = p),
+    });
+    saveAbort = null;
+    saving = false;
+    await refreshSaved(album.id);
+    if (!saveResult.failed.length && !saveResult.quotaExceeded) {
+      stopSelecting();
+    } else {
+      confirmSave = false;
+    }
+  }
+
+  function cancelSave() {
+    saveAbort?.abort();
+  }
 
   // --- merge modal state ---
   let mergeOpen = $state(false);
@@ -103,6 +167,9 @@
 
   let album = $state<Album | null>(null);
   let songs = $state<Song[]>([]);
+  const unsaved = $derived(songs.filter((s) => !savedIds.has(s.id)));
+  const selectedSongs = $derived(songs.filter((s) => selected.has(s.id)));
+  const selectedBytes = $derived(bytesToDownload(selectedSongs, savedIds));
   let playlistsBySong = $state<Map<string, Playlist[]>>(new Map());
   let coverUrl = $state('');
   let coverPicker = $state(false);
@@ -138,6 +205,7 @@
       const data = await subsonic.getAlbum(id);
       album = data.album;
       songs = data.songs;
+      refreshSaved(id);
       const art = artFor(data.album);
       if (art) coverUrl = await coverArtUrl(art, 500);
       api.getAlbumContext(data.album.artist, data.album.name)
@@ -440,6 +508,30 @@
           {#if album.year} &middot; {album.year}{/if}
           &middot; {album.songCount} song{album.songCount !== 1 ? 's' : ''}
         </div>
+        {#if !selecting && songs.length > 0}
+          <div class="album-actions">
+            <button class="merge-btn" onclick={startSelecting} disabled={unsaved.length === 0}>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+              {unsaved.length === 0 ? 'Saved offline' : 'Save offline'}
+            </button>
+          </div>
+        {/if}
+        {#if selecting}
+          <div class="offline-bar">
+            <span>{selected.size} selected{#if selectedBytes > 0} &middot; {formatBytes(selectedBytes)}{/if}</span>
+            <button class="merge-btn" onclick={() => (selected = new Set(unsaved.map((s) => s.id)))}>Select all</button>
+            <button class="modal-cancel" onclick={stopSelecting}>Cancel</button>
+            <button class="modal-confirm" onclick={() => (confirmSave = true)} disabled={selected.size === 0}>Save…</button>
+          </div>
+        {/if}
+        {#if saveResult && !saving}
+          <p class="fix-result">
+            {#if saveResult.quotaExceeded}Device storage is full. {saveResult.saved} saved.
+            {:else if saveResult.failed.length}{saveResult.failed.length} track{saveResult.failed.length !== 1 ? 's' : ''} failed to download. {saveResult.saved} saved.
+            {:else if saveResult.saved === 0}Nothing new to save.
+            {/if}
+          </p>
+        {/if}
         {#if !$isGuest}
           <div class="album-actions">
             <button class="merge-btn" onclick={openMergeModal} title="Merge duplicate albums into this one">
@@ -530,7 +622,7 @@
         </button>
       </div>
     {:else}
-      <TrackList {songs} {playlistsBySong} />
+      <TrackList {songs} {playlistsBySong} {savedIds} selectable={selecting} {selected} onToggle={toggleSelected} />
     {/if}
 
     {#if !$isGuest}
@@ -655,6 +747,34 @@
   </div>
 {/if}
 
+{#if confirmSave}
+  <div class="modal-backdrop" onclick={(e) => e.target === e.currentTarget && !saving && (confirmSave = false)} role="presentation">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="save-title" tabindex="-1">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="save-title">Save {selected.size} track{selected.size !== 1 ? 's' : ''} offline?</h2>
+          <p class="modal-sub">
+            {#if selectedBytes > 0}About {formatBytes(selectedBytes)} will be stored on this device.{:else}They will be stored on this device.{/if}
+            They stay playable without a connection.
+          </p>
+        </div>
+      </div>
+      {#if saving}
+        <progress max={saveProgress.total} value={saveProgress.done}></progress>
+        <p class="modal-status">{saveProgress.done} / {saveProgress.total}</p>
+      {/if}
+      <div class="modal-footer">
+        {#if saving}
+          <button class="modal-cancel" onclick={cancelSave}>Stop</button>
+        {:else}
+          <button class="modal-cancel" onclick={() => (confirmSave = false)}>Back</button>
+          <button class="modal-confirm" onclick={runSave}>Save</button>
+        {/if}
+      </div>
+    </div>
+  </div>
+{/if}
+
 {#if coverPicker && album}
   <CoverPickerModal
     albumId={album.id}
@@ -666,6 +786,21 @@
 {/if}
 
 <style>
+  .offline-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
   .cover-btn {
     position: relative;
     padding: 0;
