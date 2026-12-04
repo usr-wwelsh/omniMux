@@ -4,8 +4,8 @@
 
 # omniMux
 
-[![omnimux-api status](https://vitals.wwel.sh/badge/docker/omnimux-api/status.svg)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api cpu](https://vitals.wwel.sh/badge/docker/omnimux-api/cpu.svg)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api ram](https://vitals.wwel.sh/badge/docker/omnimux-api/ram.svg)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api uptime](https://vitals.wwel.sh/badge/docker/omnimux-api/uptime.svg)](https://github.com/usr-wwelsh/vitalSVG)
-[![omnimux-api cpu trend](https://vitals.wwel.sh/badge/docker/omnimux-api/sparkline.svg?metric=cpu)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api ram trend](https://vitals.wwel.sh/badge/docker/omnimux-api/sparkline.svg?metric=ram)](https://github.com/usr-wwelsh/vitalSVG)
+[![omnimux-api status](https://vitals.wwel.sh/badge/podman/omnimux-api/status.svg)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api cpu](https://vitals.wwel.sh/badge/podman/omnimux-api/cpu.svg)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api ram](https://vitals.wwel.sh/badge/podman/omnimux-api/ram.svg)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api uptime](https://vitals.wwel.sh/badge/podman/omnimux-api/uptime.svg)](https://github.com/usr-wwelsh/vitalSVG)
+[![omnimux-api cpu trend](https://vitals.wwel.sh/badge/podman/omnimux-api/sparkline.svg?metric=cpu)](https://github.com/usr-wwelsh/vitalSVG) [![omnimux-api ram trend](https://vitals.wwel.sh/badge/podman/omnimux-api/sparkline.svg?metric=ram)](https://github.com/usr-wwelsh/vitalSVG)
 
 A self-hosted music server that lets you search YouTube, cache tracks to your library, and stream everything through a Spotify-like PWA. Built on top of [Navidrome](https://www.navidrome.org/) with a FastAPI middleware layer and a SvelteKit frontend.
 
