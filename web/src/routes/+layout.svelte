@@ -61,6 +61,13 @@
     }
   });
 
+  let startedOffline = false;
+  $effect(() => {
+    if (startedOffline) return;
+    startedOffline = true;
+    if ($auth.authenticated && !navigator.onLine && page.url.pathname === '/') goto('/offline');
+  });
+
   $effect(() => {
     if (!$auth.authenticated && page.url.pathname !== '/login') {
       goto('/login');
