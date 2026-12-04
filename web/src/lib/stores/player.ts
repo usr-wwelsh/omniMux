@@ -2,6 +2,7 @@ import { writable, get } from 'svelte/store';
 import { hasCoverOverride } from '../covers';
 import { streamUrl, coverArtUrl, fetchItunesArtwork, subsonic, type Song } from '../subsonic';
 import { auth } from '../auth';
+import { offlineMedia } from '../offlineStore';
 import { api } from '../api';
 import {
   backoffDelay, advancedPast, STALL_PROGRESS_SECONDS, HEALTHY_PLAYBACK_SECONDS,
@@ -426,7 +427,7 @@ export async function recoverPlayback() {
   if (_recovering || _isCrossfading || !_playIntent) return;
   if (!isThisDeviceActive()) return;
   const track = get(currentTrack);
-  if (!track) return;
+  if (!track || track.streamUrl?.startsWith('blob:')) return;
   const a = getAudio();
   // Already playing fine — nothing to recover.
   if (!a.paused && a.readyState >= 3) return;
@@ -523,9 +524,10 @@ export function getAudio(): HTMLAudioElement {
 }
 
 export async function songToTrack(song: Song): Promise<Track> {
+  const local = await offlineMedia(song.id).catch(() => null);
   const [sUrl, cUrl] = await Promise.all([
-    streamUrl(song.id),
-    song.coverArt ? coverArtUrl(song.coverArt) : Promise.resolve(undefined),
+    local ? local.audioUrl : streamUrl(song.id),
+    local?.coverUrl ?? (song.coverArt ? coverArtUrl(song.coverArt) : Promise.resolve(undefined)),
   ]);
   return {
     id: song.id,
