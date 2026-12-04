@@ -46,7 +46,7 @@ services:
   omnimux-web:
     build: ./web
     ports:
-      - "8801:80"
+      - "8801:8081"
     depends_on:
       - omnimux-api
     restart: unless-stopped
