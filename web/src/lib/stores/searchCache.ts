@@ -12,8 +12,6 @@ export type SearchSnapshot = {
   // How far the results were unfolded, so the restored page is the same height
   // as the one that was left — otherwise scroll restoration lands in the wrong
   // part of the list.
-  expandedAlbums: string[];
-  ytAlbumsVisible: number;
 };
 
 // Only the last search is kept: coming back from a track or album should land on

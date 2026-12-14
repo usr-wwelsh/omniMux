@@ -10,8 +10,6 @@ function snapshot(query: string): SearchSnapshot {
     librarySongsHasMore: false,
     youtubeResults: [],
     cachedIds: ['yt1'],
-    expandedAlbums: ['Kind of Blue'],
-    ytAlbumsVisible: 15,
   };
 }
 
@@ -26,8 +24,6 @@ describe('search cache', () => {
     rememberSearch(snapshot('miles davis'));
     const restored = cachedSearch('miles davis');
     expect(restored?.cachedIds).toEqual(['yt1']);
-    expect(restored?.expandedAlbums).toEqual(['Kind of Blue']);
-    expect(restored?.ytAlbumsVisible).toBe(15);
   });
 
   it('ignores whitespace and case the user did not mean', () => {

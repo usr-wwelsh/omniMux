@@ -28,25 +28,11 @@
   let searching = $state(false);
   let searchFailed = $state(false);
   let errorIds = $state<Set<string>>(new Set());
-  let expandedAlbums = $state<Set<string>>(new Set(restored?.expandedAlbums ?? []));
-  let downloadingAlbumIds = $state<Set<string>>(new Set());
-  let ytAlbumsVisible = $state(restored?.ytAlbumsVisible ?? 5);
   let librarySongsHasMore = $state(restored?.librarySongsHasMore ?? false);
   let loadingMoreSongs = $state(false);
   let previewKey = $state<string | null>(null);
   let previewYtId = $state<string | null>(null);
 
-  const albumGroups = $derived.by(() => {
-    const hasAlbums = youtubeResults.some(r => r.album);
-    if (!hasAlbums) return null;
-    const groups = new Map<string, YouTubeResult[]>();
-    for (const t of youtubeResults) {
-      const key = t.album || 'Singles & Other';
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(t);
-    }
-    return groups;
-  });
   let searchTimeout: ReturnType<typeof setTimeout>;
   let inputFocused = $state(false);
 
@@ -122,14 +108,6 @@
     if (restored && !urlQuery) syncQueryToUrl();
   });
 
-  function toggleAlbum(albumName: string) {
-    const next = new Set(expandedAlbums);
-    if (next.has(albumName)) next.delete(albumName);
-    else next.add(albumName);
-    expandedAlbums = next;
-    persistSearch();
-  }
-
   // Snapshot whatever is on screen, so leaving and coming back restores it.
   function persistSearch() {
     if (query.trim().length < 2) return;
@@ -138,30 +116,12 @@
       libraryArtists, libraryAlbums, librarySongs, librarySongsHasMore,
       youtubeResults,
       cachedIds: [...cachedIds],
-      expandedAlbums: [...expandedAlbums],
-      ytAlbumsVisible,
     });
-  }
-
-  async function downloadAlbumTracks(albumName: string, tracks: YouTubeResult[]) {
-    if (downloadingAlbumIds.has(albumName)) return;
-    downloadingAlbumIds = new Set([...downloadingAlbumIds, albumName]);
-    await Promise.allSettled(tracks.map((t) => cacheTrack(t)));
-    downloadingAlbumIds.delete(albumName);
-    downloadingAlbumIds = new Set(downloadingAlbumIds);
-  }
-
-  function albumDlState(albumName: string, tracks: YouTubeResult[]): 'idle' | 'loading' | 'done' {
-    if (downloadingAlbumIds.has(albumName)) return 'loading';
-    if (tracks.every(t => cachedIds.has(t.youtube_id))) return 'done';
-    return 'idle';
   }
 
   async function doSearch() {
     searching = true;
     searchFailed = false;
-    expandedAlbums = new Set();
-    ytAlbumsVisible = 5;
     syncQueryToUrl();
     try {
       if ($isGuest) {
@@ -371,100 +331,7 @@
   {#if youtubeResults.length > 0 && !$isGuest}
     <section class="section">
       <h2 class="section-title">From YouTube</h2>
-      {#if albumGroups}
-        <p class="yt-meta">{youtubeResults.length} tracks · {albumGroups.size} album{albumGroups.size !== 1 ? 's' : ''}</p>
-        <div class="yt-album-list">
-          {#each [...albumGroups].slice(0, ytAlbumsVisible) as [albumName, tracks] (albumName)}
-            {@const isExpanded = expandedAlbums.has(albumName)}
-            {@const dlState = albumDlState(albumName, tracks)}
-            {@const thumb = thumbUrl(tracks[0]?.thumbnail_url ?? '')}
-            <div class="yt-album" class:expanded={isExpanded}>
-              <button class="yt-album-header" onclick={() => toggleAlbum(albumName)}>
-                {#if thumb}
-                  <img src={thumb} alt="" class="yt-album-thumb" loading="lazy" />
-                {:else}
-                  <div class="yt-album-thumb placeholder"></div>
-                {/if}
-                <div class="yt-album-meta">
-                  <span class="yt-album-title">{albumName}</span>
-                  <span class="yt-album-sub">{tracks.length} track{tracks.length !== 1 ? 's' : ''}</span>
-                </div>
-                <svg class="chevron" class:rotated={isExpanded} viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                  <path d="M7 10l5 5 5-5z"/>
-                </svg>
-              </button>
-              {#if isExpanded}
-                <div class="yt-album-tracks">
-                  <div class="track-list-header">
-                    {#if dlState === 'done'}
-                      <span class="dl-done">All queued</span>
-                    {:else if dlState === 'loading'}
-                      <span class="dl-loading">
-                        <svg class="spin" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
-                        Queueing...
-                      </span>
-                    {:else}
-                      <button class="dl-all-btn" onclick={(e) => { e.stopPropagation(); downloadAlbumTracks(albumName, tracks); }}>
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                        Queue all
-                      </button>
-                    {/if}
-                  </div>
-                  {#each tracks as track, i (i)}
-                    {@const key = `${track.artist}|${track.title}`}
-                    {@const isPreviewing = previewKey === key}
-                    <div class="yt-track-row" class:yt-track-row--active={isPreviewing}>
-                      <span class="track-num">{i + 1}</span>
-                      {#if track.thumbnail_url}
-                        <img src={thumbUrl(track.thumbnail_url)} alt="" class="track-thumb" loading="lazy" />
-                      {:else}
-                        <div class="track-thumb placeholder"></div>
-                      {/if}
-                      <span class="track-title">{track.title}</span>
-                      <span class="track-duration">{formatDuration(track.duration)}</span>
-                      <button class="preview-btn-small" onclick={() => startPreview(track)} title={isPreviewing ? 'Stop' : 'Preview'} class:preview-btn-small--active={isPreviewing}>
-                        {#if isPreviewing}
-                          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-                        {:else}
-                          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                        {/if}
-                      </button>
-                      {#if cachedIds.has(track.youtube_id)}
-                        <span class="track-done">✓</span>
-                      {:else if downloadingIds.has(track.youtube_id)}
-                        <svg class="spin track-action" viewBox="0 0 24 24" width="16" height="16" fill="var(--text-secondary)"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
-                      {:else if errorIds.has(track.youtube_id)}
-                        <button class="track-dl-btn track-dl-btn--error" onclick={() => cacheTrack(track)} title="Retry">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                        </button>
-                      {:else}
-                        <button class="track-dl-btn" onclick={() => cacheTrack(track)} title="Queue download">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                        </button>
-                      {/if}
-                      {#if isPreviewing && previewYtId}
-                        <div class="preview-player-inline">
-                          <iframe
-                            src="https://www.youtube.com/embed/{previewYtId}?autoplay=1"
-                            allow="autoplay; encrypted-media"
-                            frameborder="0"
-                            title="Preview"
-                          ></iframe>
-                        </div>
-                      {/if}
-                    </div>
-                  {/each}
-                </div>
-              {/if}
-            </div>
-          {/each}
-        </div>
-        {#if ytAlbumsVisible < albumGroups.size}
-          <button class="show-more-btn" onclick={() => { ytAlbumsVisible += 10; persistSearch(); }}>
-            Show more ({albumGroups.size - ytAlbumsVisible} remaining)
-          </button>
-        {/if}
-      {:else}
+      <p class="yt-meta">{youtubeResults.length} songs</p>
         <div class="yt-results">
           {#each youtubeResults as result, i (i)}
             {@const key = `${result.artist}|${result.title}`}
@@ -473,7 +340,7 @@
               <img src={thumbUrl(result.thumbnail_url)} alt="" class="yt-thumb" loading="lazy" />
               <div class="yt-info">
                 <div class="yt-title">{result.title}</div>
-                <div class="yt-artist">{result.artist} &middot; {formatDuration(result.duration)}</div>
+                <div class="yt-artist">{result.artist}{result.album ? ` · ${result.album}` : ''} &middot; {formatDuration(result.duration)}</div>
               </div>
               <button class="preview-btn" onclick={() => startPreview(result)} title={isPreviewing ? 'Stop' : 'Preview'} class:preview-btn--active={isPreviewing}>
                 {#if isPreviewing}
@@ -486,22 +353,22 @@
                 {#if cachedIds.has(result.youtube_id)}
                   <span class="cached-badge">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="var(--accent)"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-                    Cached
+                    <span class="act-label">Cached</span>
                   </span>
                 {:else if downloadingIds.has(result.youtube_id)}
                   <span class="downloading-badge">
                     <svg class="spin" viewBox="0 0 24 24" width="16" height="16" fill="var(--text-secondary)"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
-                    Caching...
+                    <span class="act-label">Caching...</span>
                   </span>
                 {:else if errorIds.has(result.youtube_id)}
                   <button class="cache-btn cache-btn--error" onclick={() => cacheTrack(result)}>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                    Retry
+                    <span class="act-label">Retry</span>
                   </button>
                 {:else}
                   <button class="cache-btn" onclick={() => cacheTrack(result)}>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                    Cache
+                    <span class="act-label">Cache</span>
                   </button>
                 {/if}
               </div>
@@ -510,6 +377,8 @@
                   <iframe
                     src="https://www.youtube.com/embed/{previewYtId}?autoplay=1"
                     allow="autoplay; encrypted-media"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allowfullscreen
                     frameborder="0"
                     title="Preview"
                   ></iframe>
@@ -518,7 +387,6 @@
             </div>
           {/each}
         </div>
-      {/if}
     </section>
   {/if}
 
@@ -770,100 +638,6 @@
     margin-bottom: 12px;
   }
 
-  .yt-album-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .yt-album {
-    border-radius: 8px;
-    overflow: hidden;
-    border: 1px solid transparent;
-    transition: border-color 0.15s;
-  }
-
-  .yt-album.expanded { border-color: var(--bg-elevated); }
-
-  .yt-album-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 10px;
-    width: 100%;
-    background: none;
-    border: none;
-    color: var(--text-primary);
-    cursor: pointer;
-    border-radius: 8px;
-    text-align: left;
-    transition: background 0.1s;
-  }
-
-  .yt-album-header:hover { background: var(--bg-secondary); }
-
-  .yt-album-thumb {
-    width: 48px;
-    height: 48px;
-    border-radius: 4px;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-
-  .yt-album-thumb.placeholder { background: var(--bg-elevated); }
-
-  .yt-album-meta {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .yt-album-title {
-    font-size: 14px;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .yt-album-sub { font-size: 12px; color: var(--text-secondary); }
-
-  .chevron {
-    flex-shrink: 0;
-    color: var(--text-secondary);
-    transition: transform 0.2s;
-  }
-
-  .chevron.rotated { transform: rotate(180deg); }
-
-  .yt-album-tracks { padding: 0 10px 10px 10px; }
-
-  .track-list-header {
-    display: flex;
-    align-items: center;
-    padding: 6px 0 8px 0;
-    border-bottom: 1px solid var(--bg-elevated);
-    margin-bottom: 4px;
-  }
-
-  .dl-all-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: none;
-    border: 1px solid var(--text-secondary);
-    color: var(--text-secondary);
-    font-size: 12px;
-    padding: 4px 10px;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .dl-all-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
-
   .show-more-btn {
     margin-top: 12px;
     background: none;
@@ -879,88 +653,6 @@
   .show-more-btn:hover:not(:disabled) { border-color: var(--text-primary); color: var(--text-primary); }
   .show-more-btn:disabled { opacity: 0.6; cursor: default; }
 
-  .dl-done { font-size: 12px; color: var(--accent); }
-
-  .dl-loading {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--text-secondary);
-  }
-
-  .yt-track-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 5px 4px;
-    border-radius: 6px;
-    transition: background 0.1s;
-  }
-
-  .yt-track-row:hover { background: var(--bg-secondary); }
-
-  .track-num {
-    width: 20px;
-    text-align: right;
-    font-size: 12px;
-    color: var(--text-secondary);
-    flex-shrink: 0;
-  }
-
-  .track-thumb {
-    width: 32px;
-    height: 32px;
-    border-radius: 3px;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-
-  .track-thumb.placeholder { background: var(--bg-elevated); }
-
-  .track-title {
-    flex: 1;
-    font-size: 13px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .track-duration {
-    font-size: 12px;
-    color: var(--text-secondary);
-    flex-shrink: 0;
-    width: 38px;
-    text-align: right;
-  }
-
-  .track-dl-btn {
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 4px;
-    display: flex;
-    align-items: center;
-    border-radius: 4px;
-    flex-shrink: 0;
-    transition: color 0.15s;
-  }
-
-  .track-dl-btn:hover { color: var(--text-primary); }
-
-  .track-dl-btn--error { color: #e05252; }
-
-  .track-done {
-    font-size: 13px;
-    color: var(--accent);
-    flex-shrink: 0;
-    width: 24px;
-    text-align: center;
-  }
-
-  .track-action { flex-shrink: 0; }
-
   .yt-results {
     display: flex;
     flex-direction: column;
@@ -968,6 +660,7 @@
 
   .yt-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 12px;
     padding: 8px;
@@ -995,14 +688,21 @@
 
   .yt-title {
     font-size: 14px;
-    white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
   }
 
   .yt-artist {
     font-size: 12px;
     color: var(--text-secondary);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .yt-actions {
@@ -1083,36 +783,8 @@
     color: var(--accent, #1db954);
   }
 
-  .preview-btn-small {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    background: none;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-subdued);
-    border-radius: 4px;
-    transition: color 0.12s, background 0.12s;
-  }
-
-  .preview-btn-small:hover:not(:disabled) {
-    color: var(--accent, #1db954);
-    background: color-mix(in srgb, var(--accent, #1db954) 12%, transparent);
-  }
-
-  .preview-btn-small--active {
-    color: var(--accent, #1db954);
-  }
-
   .yt-row--active {
     background: color-mix(in srgb, var(--accent, #1db954) 10%, transparent);
-  }
-
-  .yt-track-row--active {
-    background: color-mix(in srgb, var(--accent, #1db954) 8%, transparent);
   }
 
   .preview-player {
@@ -1127,16 +799,17 @@
     display: block;
   }
 
-  .preview-player-inline {
-    grid-column: 1 / -1;
-    width: 100%;
-    margin-top: 4px;
-  }
 
-  .preview-player-inline iframe {
-    width: 100%;
-    height: 120px;
-    border: none;
-    display: block;
+  @media (max-width: 640px) {
+    .yt-row { gap: 10px; padding: 10px 4px; }
+    .yt-thumb { width: 56px; height: 56px; }
+    .yt-title { font-size: 15px; font-weight: 500; }
+    .yt-artist { font-size: 13px; }
+    .preview-btn { width: 44px; height: 44px; }
+    .act-label { display: none; }
+    .cache-btn,
+    .cached-badge,
+    .downloading-badge { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+    .cache-btn:hover { transform: none; }
   }
 </style>
