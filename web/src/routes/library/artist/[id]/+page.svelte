@@ -326,6 +326,8 @@
                           <iframe
                             src="https://www.youtube.com/embed/{previewYtId}?autoplay=1"
                             allow="autoplay; encrypted-media"
+                            referrerpolicy="strict-origin-when-cross-origin"
+                            allowfullscreen
                             frameborder="0"
                             title="Preview"
                           ></iframe>
