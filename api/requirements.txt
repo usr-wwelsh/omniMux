@@ -1,12 +1,12 @@
-fastapi>=0.165.0
-opentelemetry-api>=1.44.0,<1.46.0
+fastapi>=0.168.1
+opentelemetry-api>=1.46.1,<1.47.0
 starlette>=1.10.0
-uvicorn>=0.55.0
+uvicorn>=0.57.0
 yt-dlp[default]>=2026.12.12
 mutagen>=1.48.1
-sqlalchemy[asyncio]>=2.1.9
+sqlalchemy[asyncio]>=2.1.10
 aiosqlite>=0.22.1
 pyjwt>=2.15.1
-cryptography>=51.0.0
+cryptography>=51.0.1
 httpx>=0.29.0
 ytmusicapi>=1.12.4
