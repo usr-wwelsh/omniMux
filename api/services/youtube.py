@@ -172,11 +172,12 @@ def get_artist_topic_albums(artist: str, limit: int = 200, quick: bool = False) 
     if not artist_data:
         return []
 
+    name = artist_data.get("name") or artist
     results = []
     for section_key in ("albums", "singles"):
         section = artist_data.get(section_key, {})
         album_list = section.get("results") or [] if quick else _get_all_artist_albums(artist_data, section_key)
-        results.extend(_build_album_results(artist, album_list))
+        results.extend(_build_album_results(name, album_list))
     return results[:limit]
 
 
