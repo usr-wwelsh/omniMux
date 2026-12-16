@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { subsonic, type Artist, type Album, type Song } from '#lib/subsonic';
-  import { api, type YouTubeResult, type ArtistContext } from '#lib/api';
+  import { api, thumbUrl, type YouTubeResult, type ArtistContext } from '#lib/api';
   import { isGuest } from '#lib/auth';
   import { playQueue } from '#lib/stores/player';
   import AlbumCard from '../../../../components/AlbumCard.svelte';
@@ -263,7 +263,7 @@
             <div class="yt-album" class:expanded={isExpanded}>
               <button class="yt-album-header" onclick={() => toggleAlbum(albumName)}>
                 {#if thumb}
-                  <img src={thumb} alt="" class="yt-album-thumb" />
+                  <img src={thumbUrl(thumb)} alt="" class="yt-album-thumb" loading="lazy" />
                 {:else}
                   <div class="yt-album-thumb placeholder"></div>
                 {/if}
@@ -299,7 +299,7 @@
                     <div class="yt-track-row" class:yt-track-row--active={isPreviewing}>
                       <span class="track-num">{i + 1}</span>
                       {#if track.thumbnail_url}
-                        <img src={track.thumbnail_url} alt="" class="track-thumb" />
+                        <img src={thumbUrl(track.thumbnail_url)} alt="" class="track-thumb" loading="lazy" />
                       {:else}
                         <div class="track-thumb placeholder"></div>
                       {/if}
