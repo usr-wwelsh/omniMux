@@ -35,7 +35,9 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"@sveltejs/adapter-static": "^4.0.1"
+		"@sveltejs/adapter-static": "^4.0.1",
+		"butterchurn": "2.6.7",
+		"butterchurn-presets": "2.4.7"
 	},
 	"overrides": {
 		"minimatch": "^11.0.1"

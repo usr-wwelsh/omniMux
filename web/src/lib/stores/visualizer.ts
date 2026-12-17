@@ -3,10 +3,11 @@ import { browser } from '$app/env';
 import { getAudio } from './player';
 import { reviveAudioContext } from './audioContextRevival';
 
-export type VisMode = 'off' | 'pan' | 'pulse' | 'warp' | 'ripple' | 'tunnel' | 'fractal' | 'kaleidoscope' | 'droste' | 'vortex' | 'glitch' | 'crystal' | 'aurora' | 'plasma' | 'sphere' | 'beatcut';
+import { normalizeVisMode, type VisMode } from '../visModes';
+export type { VisMode };
 
-const stored = browser ? (localStorage.getItem('omnimux-vis-mode') as VisMode | null) : null;
-export const visMode = writable<VisMode>(stored ?? 'pan');
+const stored = browser ? localStorage.getItem('omnimux-vis-mode') : null;
+export const visMode = writable<VisMode>(normalizeVisMode(stored));
 
 if (browser) {
   visMode.subscribe((m) => localStorage.setItem('omnimux-vis-mode', m));
@@ -31,6 +32,11 @@ export function getRawAnalyser(): AnalyserNode | null {
   if (typeof window === 'undefined') return null;
   getAnalyser(); // ensures _ctx/_connected/_rawAnalyser are set up
   return _rawAnalyser;
+}
+
+export function getVisTap(): { ctx: AudioContext; node: AudioNode } | null {
+  if (!getAnalyser() || !_ctx || !_gainNode) return null;
+  return { ctx: _ctx, node: _gainNode };
 }
 
 export function getAnalyser(): AnalyserNode | null {
@@ -156,58 +162,9 @@ export function fillFrequencyData(analyser: AnalyserNode, buf: Uint8Array<ArrayB
   analyser.getByteFrequencyData(buf);
 }
 
-/** Bass energy: bins 0-3 (~0–688 Hz), returns 0..1 */
-export function bassFromBuf(buf: Uint8Array<ArrayBuffer>): number {
-  return (buf[0] + buf[1] + buf[2] + buf[3]) / 4 / 255;
-}
-
-/** Mid energy: bins 4-16 (~688 Hz–2.75 kHz), returns 0..1 */
-export function midFromBuf(buf: Uint8Array<ArrayBuffer>): number {
-  let sum = 0;
-  for (let i = 4; i <= 16; i++) sum += buf[i];
-  return (sum / 13) / 255;
-}
-
 /** Overall energy: average of all bins, returns 0..1 */
 export function overallFromBuf(buf: Uint8Array<ArrayBuffer>): number {
   let sum = 0;
   for (let i = 0; i < buf.length; i++) sum += buf[i];
   return (sum / buf.length) / 255;
-}
-
-// ── Beat Detection (Spectral Flux) ──────────────────────────────────────────
-// Detects onset (beat) by tracking positive energy delta in frequency spectrum.
-// Spectral flux = sum of positive magnitude differences between consecutive frames.
-
-let _prevFluxBuf: Float32Array | null = null;
-let _lastBeatMs = 0;
-const BEAT_COOLDOWN_MS = 200;   // max ~5 beats/s (~300 bpm)
-const FLUX_THRESHOLD = 0.08;    // tune: higher = fewer false positives
-
-export function detectBeat(buf: Uint8Array<ArrayBuffer>): boolean {
-  const n = buf.length;
-  if (!_prevFluxBuf || _prevFluxBuf.length !== n) {
-    _prevFluxBuf = new Float32Array(n);
-    for (let i = 0; i < n; i++) _prevFluxBuf[i] = buf[i] / 255;
-    return false;
-  }
-  let flux = 0;
-  for (let i = 0; i < n; i++) {
-    const cur = buf[i] / 255;
-    const diff = cur - _prevFluxBuf[i];
-    if (diff > 0) flux += diff;
-    _prevFluxBuf[i] = cur;
-  }
-  flux /= n;
-  const now = performance.now();
-  if (flux > FLUX_THRESHOLD && now - _lastBeatMs > BEAT_COOLDOWN_MS) {
-    _lastBeatMs = now;
-    return true;
-  }
-  return false;
-}
-
-export function resetBeatDetector(): void {
-  _prevFluxBuf = null;
-  _lastBeatMs = 0;
 }

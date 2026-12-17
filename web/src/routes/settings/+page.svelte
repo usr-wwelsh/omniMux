@@ -242,7 +242,7 @@
     <div class="setting-row">
       <div class="setting-info">
         <span class="setting-name">Cycle interval</span>
-        <span class="setting-desc">How often to switch visualizers in Auto DJ mode</span>
+        <span class="setting-desc">How often Milkdrop switches presets</span>
       </div>
       <div class="segment-group">
         {#each visCycleOptions as opt (opt.value)}

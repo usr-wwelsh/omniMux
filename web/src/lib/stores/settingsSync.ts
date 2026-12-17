@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { api } from '../api';
 import { crossfadeDuration, beatmatchEnabled, bpmTolerance, visCycleInterval, ambientIdleMinutes, djPersonality, visCyclingPaused } from './autodj';
 import { visMode } from './visualizer';
+import { normalizeVisMode } from '../visModes';
 import { theme } from './theme';
 
 let _loading = false;
@@ -53,7 +54,7 @@ export async function initSettingsSync() {
     if ('omnimux-bpm-tol' in data) bpmTolerance.set(Number(data['omnimux-bpm-tol']));
     if ('omnimux-vis-cycle' in data) visCycleInterval.set(data['omnimux-vis-cycle'] as Parameters<typeof visCycleInterval.set>[0]);
     if ('omnimux-ambient' in data) ambientIdleMinutes.set(Number(data['omnimux-ambient']));
-    if ('omnimux-vis-mode' in data) visMode.set(data['omnimux-vis-mode'] as Parameters<typeof visMode.set>[0]);
+    if ('omnimux-vis-mode' in data) visMode.set(normalizeVisMode(data['omnimux-vis-mode']));
     if ('omnimux-vis-cycling-paused' in data) visCyclingPaused.set(data['omnimux-vis-cycling-paused'] === 'true');
     if ('omnimux-dj-personality' in data) djPersonality.set(data['omnimux-dj-personality'] as Parameters<typeof djPersonality.set>[0]);
     if ('theme' in data) theme.set(data['theme'] as Parameters<typeof theme.set>[0]);
@@ -68,7 +69,7 @@ async function pullSettings() {
   _loading = true;
   try {
     const data = await api.getSettings();
-    if ('omnimux-vis-mode' in data) visMode.set(data['omnimux-vis-mode'] as Parameters<typeof visMode.set>[0]);
+    if ('omnimux-vis-mode' in data) visMode.set(normalizeVisMode(data['omnimux-vis-mode']));
     if ('omnimux-vis-cycling-paused' in data) visCyclingPaused.set(data['omnimux-vis-cycling-paused'] === 'true');
   } catch {} finally { _loading = false; }
 }

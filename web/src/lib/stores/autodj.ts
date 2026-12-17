@@ -8,7 +8,7 @@ import {
   startCrossfade, stopCrossfade, registerCrossfadeChecker, preloadCrossfadeTrack, warmUpCrossfadeAudio,
   suppressQueuePollApply, tempoTarget,
 } from './player';
-import { visMode, type VisMode, startAutoGain, stopAutoGain, freezeAutoGain, thawAutoGain, getRawAnalyser, fillFrequencyData, overallFromBuf } from './visualizer';
+import { startAutoGain, stopAutoGain, freezeAutoGain, thawAutoGain, getRawAnalyser, fillFrequencyData, overallFromBuf } from './visualizer';
 import { showFullscreenPlayer, artExpandRequested, autoDJToast, artModeActive } from './ui';
 import { startSettingsPoll, stopSettingsPoll } from './settingsSync';
 import {
@@ -437,86 +437,11 @@ function stopQueueMonitor() {
   _filling = false;
 }
 
-// ── Visualizer cycling ────────────────────────────────────────────────────────
-
-const VIS_CYCLE: VisMode[] = ['pan', 'pulse', 'warp', 'ripple', 'tunnel', 'fractal', 'kaleidoscope', 'droste', 'vortex', 'glitch', 'crystal', 'aurora', 'plasma', 'sphere'];
-let _visCycleTimer: ReturnType<typeof setInterval> | null = null;
-let _visCycleTrackUnsub: (() => void) | null = null;
-let _visCycleFirstFire = true;
-
-// Whether auto-cycling is paused by the user (toggle in fullscreen player)
 export const visCyclingPaused = persistedWritable<boolean>('omnimux-vis-cycling-paused', false, (v) => v === 'true');
-
-// Advance to the next visualizer. Skips if vis is 'off' or cycling is paused.
-export function advanceVis() {
-  const current = get(visMode);
-  if (current === 'off') return;
-  if (get(visCyclingPaused)) return;
-  const idx = VIS_CYCLE.indexOf(current);
-  visMode.set(VIS_CYCLE[(idx === -1 ? 0 : idx + 1) % VIS_CYCLE.length]);
-}
-
-export function startVisCycler() {
-  stopVisCycler();
-  if (get(visMode) === 'off') return;
-  if (get(visCyclingPaused)) return;
-  const interval = get(visCycleInterval);
-  if (interval === 'track') {
-    _visCycleFirstFire = true;
-    _visCycleTrackUnsub = currentTrack.subscribe(() => {
-      if (_visCycleFirstFire) { _visCycleFirstFire = false; return; }
-      advanceVis();
-    });
-  } else {
-    _visCycleTimer = setInterval(advanceVis, parseInt(interval) * 1000);
-  }
-}
-
-export function stopVisCycler() {
-  if (_visCycleTimer) { clearInterval(_visCycleTimer); _visCycleTimer = null; }
-  _visCycleTrackUnsub?.();
-  _visCycleTrackUnsub = null;
-}
-
-// Master cycler lifecycle: react to art mode, vis mode, and pause state
-artModeActive.subscribe((active) => {
-  if (active && get(visMode) !== 'off' && !get(visCyclingPaused)) {
-    startVisCycler();
-  } else {
-    stopVisCycler();
-  }
-});
 
 // Start settings polling when entering art mode (for phone→TV remote control)
 artModeActive.subscribe((active) => {
   if (active) startSettingsPoll(); else stopSettingsPoll();
-});
-
-// Restart cycler when interval setting changes while art mode is active
-visCycleInterval.subscribe(() => {
-  if (get(artModeActive) && get(visMode) !== 'off' && !get(visCyclingPaused)) {
-    startVisCycler();
-  }
-});
-
-// Stop/restart cycler when visMode is toggled to/from 'off' while art mode is active
-visMode.subscribe((mode) => {
-  if (!get(artModeActive)) return;
-  if (mode === 'off') {
-    stopVisCycler();
-  } else if (!_visCycleTimer && !_visCycleTrackUnsub && !get(visCyclingPaused)) {
-    startVisCycler();
-  }
-});
-
-// Stop/restart cycler when user pauses/resumes cycling while art mode is active
-visCyclingPaused.subscribe((paused) => {
-  if (!get(artModeActive)) return;
-  if (paused) {
-    stopVisCycler();
-  } else {
-    startVisCycler();
-  }
 });
 
 // ── Ambient mode ──────────────────────────────────────────────────────────────
@@ -571,7 +496,6 @@ export function toggleAutoDJ() {
     _pendingSkipOffset = 0;
     registerCrossfadeChecker(crossfadeCheck);
     startQueueMonitor();
-    startVisCycler();
     startAutoGain();
     // Always unlock crossfadeAudio inside the user gesture so cf.play() can fire later
     // from timeupdate (non-gesture context) without being blocked by autoplay policy.
@@ -602,7 +526,6 @@ export function toggleAutoDJ() {
     _crossfadeCheckActive = false;
     _preloadTriggered = false;
     stopQueueMonitor();
-    stopVisCycler();
     stopAutoGain();
     // Reset session state
     _setEnergyHistory.length = 0;
