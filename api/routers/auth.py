@@ -157,6 +157,12 @@ async def require_non_guest(user: UserContext = Depends(get_current_user)) -> Us
     return user
 
 
+async def require_non_guest_flexible(user: UserContext = Depends(get_user_flexible)) -> UserContext:
+    if user.role == "guest":
+        raise HTTPException(status_code=403, detail="Guests cannot perform this action")
+    return user
+
+
 @router.post("/login", response_model=LoginResponse)
 async def login(
     body: LoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_db)

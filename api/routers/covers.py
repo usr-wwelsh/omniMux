@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.database import get_db
 from db.models import CoverOverride, utcnow
-from routers.auth import UserContext, get_current_user, require_non_guest
+from routers.auth import UserContext, get_current_user, require_non_guest, require_non_guest_flexible
 from services import covers
 
 router = APIRouter()
@@ -34,6 +35,23 @@ async def list_suggestions(
     user: UserContext = Depends(require_non_guest),
 ):
     return await covers.suggestions(artist, album)
+
+
+@router.get("/covers/preview")
+async def preview_suggestion(
+    url: str = Query(max_length=2000),
+    user: UserContext = Depends(require_non_guest_flexible),
+):
+    try:
+        data = await covers.fetch_image(url)
+        content_type = covers.checked_image(data)
+    except covers.CoverError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 async def _store(db: AsyncSession, album_id: str, data: bytes) -> dict:

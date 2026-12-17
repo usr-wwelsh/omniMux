@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, type CoverSuggestion } from '#lib/api';
+  import { api, coverPreviewUrl, type CoverSuggestion } from '#lib/api';
   import { loadCoverOverrides, downscaleToJpeg, hasCoverOverride } from '#lib/covers';
   import { errorMessage } from '#lib/errors';
 
@@ -83,7 +83,7 @@
     {:else}
       {#each shown as s (s.url)}
         <button class="suggestion" disabled={busy} onclick={() => pick(s.url)} title={s.source}>
-          <img src={s.url} alt="" loading="lazy" referrerpolicy="no-referrer" onerror={() => (broken = new Set(broken).add(s.url))} />
+          <img src={coverPreviewUrl(s.url)} alt="" loading="lazy" onerror={() => (broken = new Set(broken).add(s.url))} />
           <span>{s.source}</span>
         </button>
       {/each}

@@ -30,6 +30,10 @@ export function thumbUrl(url: string): string {
   return `/api/search/thumb?url=${encodeURIComponent(url)}`;
 }
 
+export function coverPreviewUrl(url: string): string {
+  return `/api/covers/preview?url=${encodeURIComponent(url)}`;
+}
+
 export interface YouTubeResult {
   youtube_id: string;
   title: string;
