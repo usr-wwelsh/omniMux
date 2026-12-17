@@ -37,7 +37,7 @@ Streaming services rent you access to music you'll never own, lock your library 
 <td width="33%" valign="top">
 
 ### 🎧 AutoDJ
-Beat-locked crossfades, tempo matching, and realistic pitch/speed slop — plus 10+ music visualizers driven by high-res iTunes album art.
+Beat-locked crossfades, tempo matching, and realistic pitch/speed slop — plus Milkdrop visualizers (via butterchurn) in fullscreen art mode.
 
 </td>
 <td width="33%" valign="top">
