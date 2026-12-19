@@ -9,6 +9,7 @@
   import { showFullscreenPlayer, artModeActive, artExpandRequested, autoDJToast } from '#lib/stores/ui';
   import { autoDJActive, visCyclingPaused, visCycleInterval } from '#lib/stores/autodj';
   import { onDestroy } from 'svelte';
+  import { fade } from 'svelte/transition';
   import { goto } from '$app/navigation';
   import { dragBar } from '#lib/dragBar';
   import QueuePanel from './QueuePanel.svelte';
@@ -29,6 +30,35 @@
   let progress = $derived(
     seeking ? seekPct * 100 : $duration > 0 ? ($currentTime / $duration) * 100 : 0
   );
+
+  const elapsed = $derived(seeking ? seekPct * $duration : $currentTime);
+  const remaining = $derived(Math.max(0, $duration - elapsed));
+
+  let titleEl: HTMLDivElement | undefined = $state();
+  let titleShift = $state(0);
+
+  $effect(() => {
+    void $currentTrack?.title;
+    const el = titleEl;
+    if (!el) return;
+    const measure = () => { titleShift = Math.max(0, el.scrollWidth - el.clientWidth); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+
+  let volumeBeforeMute = 0.5;
+  function toggleMute() {
+    if ($volume > 0) {
+      volumeBeforeMute = $volume;
+      setVolume(0);
+    } else {
+      setVolume(volumeBeforeMute);
+    }
+  }
+
+  let showVisMore = $state(false);
 
   function commitSeek(p: number) {
     seeking = false;
@@ -277,6 +307,14 @@
     </div>
   {/if}
 
+  {#if !artExpanded && displayedCoverUrl}
+    <div class="fs-ambient" aria-hidden="true">
+      {#key displayedCoverUrl}
+        <img src={displayedCoverUrl} alt="" transition:fade={{ duration: 700 }} />
+      {/key}
+    </div>
+  {/if}
+
   <!-- Header -->
   <div class="fs-header">
     <button class="fs-close" onclick={close} title="Close">
@@ -313,52 +351,67 @@
 
       <!-- Album art square (hidden in art-mode — art is the background instead) -->
       <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <div class="fs-art-wrap" class:has-art={hasArt} onclick={expandArt}>
+      <div class="fs-art-wrap" class:has-art={hasArt} class:playing={$isPlaying} onclick={expandArt}>
         {#if displayedCoverUrl}
           <img src={displayedCoverUrl} alt="" class="fs-art" />
         {:else}
           <div class="fs-art placeholder">
-            <svg viewBox="0 0 24 24" width="80" height="80" fill="var(--text-subdued)"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55C7.79 13 6 14.79 6 17s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            <svg viewBox="0 0 24 24" width="72" height="72" fill="none" stroke="var(--text-subdued)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
           </div>
         {/if}
       </div>
 
       <!-- Visualizer mode picker (art-mode only) -->
       {#if artExpanded}
-        <div class="vis-mode-picker">
-          {#each VIS_MODES as m (m)}
-            <button
-              class="vis-mode-btn"
-              class:active={$visMode === m}
-              onclick={(e) => { e.stopPropagation(); visMode.set(m); }}
-            >{VIS_LABELS[m]}</button>
-          {/each}
-          {#if $visMode === 'milkdrop'}
-            <button
-              class="vis-mode-btn"
-              onclick={(e) => { e.stopPropagation(); milkdrop?.next(); }}
-              title="Next preset"
-            >Next</button>
+        <div class="vis-picker">
+          <div class="vis-segment" role="group" aria-label="Visualizer mode">
+            {#each VIS_MODES as m (m)}
+              <button
+                class="vis-mode-btn"
+                class:active={$visMode === m}
+                aria-pressed={$visMode === m}
+                onclick={(e) => { e.stopPropagation(); visMode.set(m); }}
+              >{VIS_LABELS[m]}</button>
+            {/each}
+            {#if $visMode === 'milkdrop'}
+              <button
+                class="vis-mode-btn vis-more"
+                class:active={showVisMore}
+                aria-expanded={showVisMore}
+                title="More options"
+                onclick={(e) => { e.stopPropagation(); showVisMore = !showVisMore; }}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+              </button>
+            {/if}
+          </div>
+          {#if $visMode === 'milkdrop' && showVisMore}
+            <div class="vis-segment" transition:fade={{ duration: 150 }}>
+              <button
+                class="vis-mode-btn"
+                onclick={(e) => { e.stopPropagation(); milkdrop?.next(); }}
+                title="Next preset"
+              >Next</button>
+              <button
+                class="vis-mode-btn"
+                class:active={!$visCyclingPaused}
+                aria-pressed={!$visCyclingPaused}
+                onclick={(e) => { e.stopPropagation(); visCyclingPaused.update((v) => !v); }}
+                title={$visCyclingPaused ? 'Resume vis cycling' : 'Pause vis cycling'}
+              >Cycle</button>
+            </div>
           {/if}
-          <!-- Cycling toggle — pauses/resumes auto-vis-cycling, disabled when vis is off -->
-          <button
-            class="vis-mode-btn vis-cycle-toggle"
-            class:cycling-on={!$visCyclingPaused && $visMode === 'milkdrop'}
-            disabled={$visMode !== 'milkdrop'}
-            onclick={(e) => { e.stopPropagation(); visCyclingPaused.update((v) => !v); }}
-            title={$visCyclingPaused ? 'Resume vis cycling' : 'Pause vis cycling'}
-          >
-            <span class="vis-cycle-pill">
-              <span class="vis-cycle-knob"></span>
-            </span>
-            Cycle
-          </button>
         </div>
       {/if}
 
       <!-- Track info -->
       <div class="fs-info">
-        <div class="fs-title">{$currentTrack.title}</div>
+        <div class="fs-title" class:overflowing={titleShift > 0} bind:this={titleEl}>
+          <span
+            class:scrolling={titleShift > 0}
+            style="--shift: -{titleShift}px; --dur: {4 + titleShift / 30}s"
+          >{$currentTrack.title}</span>
+        </div>
         {#if $currentTrack.artistId}
           <button class="fs-artist fs-artist--link" onclick={() => { close(); goto(`/library/artist/${$currentTrack!.artistId}`); }}>
             {$currentTrack.artist}
@@ -389,41 +442,39 @@
           </div>
         </div>
         <div class="fs-times">
-          <span>{formatTime(seeking ? seekPct * $duration : $currentTime)}</span>
-          <span>{formatTime($duration)}</span>
+          <span>{formatTime(elapsed)}</span>
+          <span>-{formatTime(remaining)}</span>
         </div>
       </div>
 
       <!-- Controls -->
       <div class="fs-controls">
-        <button class="fs-mode-btn" class:active={$shuffle} onclick={toggleShuffle} title="Shuffle">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+        <button class="fs-mode-btn" class:active={$shuffle} aria-pressed={$shuffle} onclick={toggleShuffle} title="Shuffle">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
         </button>
         <button class="fs-btn" onclick={playPrev} title="Previous">
-          <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 6.5v11L10 12z"/><path d="M6 6v12"/></svg>
         </button>
         <button class="fs-play-btn" onclick={togglePlay} title={$isPlaying ? 'Pause' : 'Play'}>
           {#if $isPlaying}
-            <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg>
           {:else}
-            <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 5.5v13L19 12z"/></svg>
           {/if}
         </button>
         <button class="fs-btn" onclick={playNext} title="Next">
-          <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.5v11L14 12z"/><path d="M18 6v12"/></svg>
         </button>
-        <button class="fs-mode-btn" class:active={$loop !== 'none'} onclick={cycleLoop} title={$loop === 'one' ? 'Repeat one' : $loop === 'all' ? 'Repeat all' : 'No repeat'}>
-          {#if $loop === 'one'}
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z"/></svg>
-          {:else}
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
-          {/if}
+        <button class="fs-mode-btn" class:active={$loop !== 'none'} aria-pressed={$loop !== 'none'} onclick={cycleLoop} title={$loop === 'one' ? 'Repeat one' : $loop === 'all' ? 'Repeat all' : 'No repeat'}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>{#if $loop === 'one'}<path d="M11 10h1v4"/>{/if}</svg>
         </button>
       </div>
 
       <!-- Volume -->
       <div class="fs-volume">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="fs-vol-icon"><path d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/><path d="M5 9v6h4l5 5V4L9 9H5zm7-.17v6.34L9.83 13H7v-2h2.83L12 8.83z"/></svg>
+        <button class="fs-vol-icon fs-mute" onclick={toggleMute} title={$volume > 0 ? 'Mute' : 'Unmute'} aria-pressed={$volume === 0}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/>{#if $volume === 0}<path d="m23 9-6 6"/><path d="m17 9 6 6"/>{:else}<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>{/if}</svg>
+        </button>
         <div
           class="fs-vol-bar"
           use:dragBar={{
@@ -433,7 +484,7 @@
         >
           <div class="fs-vol-fill" style="width: {$volume * 100}%"></div>
         </div>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" class="fs-vol-icon"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fs-vol-icon"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </div>
 
       {#if $autoDJActive}
@@ -539,75 +590,43 @@
     display: block;
   }
 
-  /* Visualizer mode picker */
-  .vis-mode-picker {
+  .vis-picker {
     display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .vis-segment {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 
   .vis-mode-btn {
     padding: 5px 14px;
-    border-radius: 20px;
+    border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.5);
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    transition: background 0.15s, color 0.15s;
+    color: rgba(255, 255, 255, 0.6);
+    transition: background 0.25s var(--ease), color 0.25s var(--ease);
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
   }
 
   .vis-mode-btn:hover {
-    color: rgba(255, 255, 255, 0.85);
-    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
   }
 
   .vis-mode-btn.active {
     color: #fff;
-    background: rgba(255, 255, 255, 0.25);
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-
-  .vis-cycle-toggle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .vis-cycle-toggle:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
-
-  .vis-cycle-pill {
-    width: 26px;
-    height: 14px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    padding: 2px;
-    transition: background 0.2s;
-    flex-shrink: 0;
-  }
-
-  .vis-cycle-knob {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.6);
-    transition: transform 0.2s, background 0.2s;
-  }
-
-  .vis-cycle-toggle.cycling-on .vis-cycle-pill {
-    background: var(--accent, rgba(255,255,255,0.5));
-  }
-
-  .vis-cycle-toggle.cycling-on .vis-cycle-knob {
-    transform: translateX(12px);
-    background: #fff;
+    background: rgba(255, 255, 255, 0.22);
   }
 
   /* Raise header and body above the art background */
@@ -632,6 +651,8 @@
   /* Header in art-mode: transparent, white text */
   .art-mode .fs-header {
     background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .art-mode .fs-close,
@@ -688,17 +709,66 @@
 
   /* ── Normal mode styles ── */
 
+  .fs-overlay {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .fs-overlay :global(button:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .fs-ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .fs-ambient::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 0%, var(--bg-secondary) 100%);
+  }
+
+  .fs-ambient img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.4);
+    filter: blur(70px) saturate(1.5);
+    opacity: 0.5;
+  }
+
+  .fs-header,
+  .fs-body {
+    position: relative;
+    z-index: 1;
+  }
+
   .fs-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px 8px;
     flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 
   .fs-tabs {
     display: flex;
-    background: var(--bg-elevated);
+    background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border-radius: 10px;
     padding: 3px;
     gap: 2px;
@@ -713,7 +783,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    transition: all 0.15s;
+    transition: background 0.25s var(--ease), color 0.25s var(--ease), box-shadow 0.25s var(--ease);
   }
 
   .fs-tab.active {
@@ -736,7 +806,7 @@
     color: var(--text-secondary);
     display: flex;
     padding: 4px;
-    transition: color 0.15s;
+    transition: color 0.25s var(--ease);
   }
 
   .fs-close:hover {
@@ -764,7 +834,7 @@
     color: var(--text-secondary);
     display: flex;
     padding: 4px;
-    transition: color 0.15s;
+    transition: color 0.25s var(--ease);
   }
 
   .fs-collapse-art:hover {
@@ -798,7 +868,7 @@
 
   .fs-art-wrap {
     width: 100%;
-    max-width: 380px;
+    max-width: min(440px, 46vh);
   }
 
   .fs-art-wrap.has-art {
@@ -808,38 +878,63 @@
   .fs-art {
     width: 100%;
     aspect-ratio: 1;
-    border-radius: 12px;
+    border-radius: 14px;
     object-fit: cover;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
-    transition: transform 0.15s, box-shadow 0.15s;
+    display: block;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 2px 6px rgba(0, 0, 0, 0.3),
+      0 24px 64px rgba(0, 0, 0, 0.45);
+    transform: scale(0.94);
+    transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease);
   }
 
-  .fs-art-wrap.has-art:hover .fs-art {
-    transform: scale(1.02);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  .fs-art-wrap.playing .fs-art {
+    transform: scale(1);
+  }
+
+  .fs-art-wrap.has-art.playing:hover .fs-art {
+    transform: scale(1.015);
   }
 
   .fs-art.placeholder {
-    aspect-ratio: 1;
-    background: var(--bg-elevated);
-    border-radius: 12px;
+    background: linear-gradient(135deg, var(--bg-elevated), var(--bg-highlight));
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
   .fs-info {
-    text-align: center;
+    text-align: left;
     width: 100%;
   }
 
   .fs-title {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 6px;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin-bottom: 4px;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+  }
+
+  .fs-title.overflowing {
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .fs-title span {
+    display: inline-block;
+  }
+
+  .fs-title span.scrolling {
+    animation: title-scroll var(--dur) ease-in-out infinite alternate;
+  }
+
+  @keyframes title-scroll {
+    0%, 15% { transform: translateX(0); }
+    85%, 100% { transform: translateX(var(--shift)); }
   }
 
   .fs-artist {
@@ -850,7 +945,6 @@
   .fs-ownership {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 10px;
     margin-top: 10px;
     font-size: 13px;
@@ -869,7 +963,7 @@
     padding: 4px 12px;
     border: 1px solid var(--accent);
     border-radius: 20px;
-    transition: background 0.15s;
+    transition: background 0.25s var(--ease);
   }
 
   .fs-play-here-btn:hover {
@@ -881,7 +975,7 @@
     border: none;
     padding: 0;
     cursor: pointer;
-    transition: color 0.15s;
+    transition: color 0.25s var(--ease);
   }
 
   .fs-artist--link:hover {
@@ -896,21 +990,28 @@
   .fs-progress-bar {
     width: 100%;
     height: 4px;
-    background: var(--bg-highlight);
+    background: color-mix(in srgb, var(--text-primary) 15%, transparent);
     border-radius: 2px;
     cursor: pointer;
     position: relative;
     margin-bottom: 8px;
+    transition: height 0.25s var(--ease), margin 0.25s var(--ease);
+  }
+
+  .fs-progress-bar::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
   }
 
   .fs-progress-bar:hover {
     height: 6px;
-    margin-top: -1px;
+    margin: -1px 0 7px;
   }
 
   .fs-progress-fill {
     height: 100%;
-    background: var(--accent);
+    background: var(--text-primary);
     border-radius: 2px;
     position: relative;
   }
@@ -925,7 +1026,7 @@
     border-radius: 50%;
     background: var(--text-primary);
     opacity: 0;
-    transition: opacity 0.15s;
+    transition: opacity 0.25s var(--ease);
   }
 
   .fs-progress-bar:hover .fs-progress-thumb,
@@ -937,6 +1038,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
     color: var(--text-subdued);
   }
 
@@ -944,30 +1046,35 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 28px;
+    gap: 24px;
     width: 100%;
   }
 
   .fs-btn {
     color: var(--text-primary);
     display: flex;
-    transition: opacity 0.15s;
+    transition: transform 0.25s var(--ease), opacity 0.25s var(--ease);
   }
 
   .fs-btn:hover {
-    opacity: 0.7;
+    opacity: 0.75;
+  }
+
+  .fs-btn:active {
+    transform: scale(0.92);
   }
 
   .fs-play-btn {
-    width: 64px;
-    height: 64px;
+    width: 68px;
+    height: 68px;
     border-radius: 50%;
     background: var(--text-primary);
     color: var(--bg-primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.1s;
+    box-shadow: 0 6px 24px color-mix(in srgb, var(--text-primary) 22%, transparent);
+    transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
     flex-shrink: 0;
   }
 
@@ -975,14 +1082,48 @@
     transform: scale(1.04);
   }
 
-  .fs-mode-btn {
-    color: var(--text-subdued);
-    display: flex;
-    transition: color 0.15s;
+  .fs-play-btn:active {
+    transform: scale(0.95);
   }
 
-  .fs-mode-btn:hover, .fs-mode-btn.active {
+  .fs-mode-btn {
+    position: relative;
+    color: var(--text-subdued);
+    display: flex;
+    padding: 8px;
+    transition: color 0.25s var(--ease), transform 0.25s var(--ease);
+  }
+
+  .fs-mode-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .fs-mode-btn:active {
+    transform: scale(0.92);
+  }
+
+  .fs-mode-btn.active {
     color: var(--accent);
+  }
+
+  .fs-mode-btn::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0;
+    transform: scale(0);
+    transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+  }
+
+  .fs-mode-btn.active::after {
+    opacity: 1;
+    transform: scale(1);
   }
 
   .fs-volume {
@@ -997,12 +1138,29 @@
     flex-shrink: 0;
   }
 
+  .fs-mute {
+    display: flex;
+    padding: 0;
+    transition: color 0.25s var(--ease);
+  }
+
+  .fs-mute:hover {
+    color: var(--text-primary);
+  }
+
   .fs-vol-bar {
     flex: 1;
     height: 4px;
-    background: var(--bg-highlight);
+    background: color-mix(in srgb, var(--text-primary) 15%, transparent);
     border-radius: 2px;
     cursor: pointer;
+    position: relative;
+  }
+
+  .fs-vol-bar::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
   }
 
   .fs-vol-fill {
@@ -1084,6 +1242,14 @@
     z-index: 10;
     pointer-events: none;
     white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fs-overlay :global(*),
+    .fs-overlay :global(*::after) {
+      transition-duration: 0.01ms !important;
+      animation: none !important;
+    }
   }
 
   /* ── Title Card ── */
