@@ -7,7 +7,8 @@
     visCycleInterval, ambientIdleMinutes,
     djPersonality, PERSONALITY_CONFIGS, type DJPersonality,
   } from '#lib/stores/autodj';
-  import { auth, isGuest, login } from '#lib/auth';
+  import { auth, isGuest, login, logout } from '#lib/auth';
+  import { goto } from '$app/navigation';
   import { api, type KnownDevice } from '#lib/api';
   import OfflineStorage from '../../components/OfflineStorage.svelte';
 
@@ -78,6 +79,11 @@
     thisDeviceId = localStorage.getItem('omnimux-device-id') || '';
     loadDevices();
   });
+
+  function signOut() {
+    logout();
+    goto('/login');
+  }
 
   async function forget(device_id: string) {
     const { token } = await api.forgetDevice(device_id);
@@ -410,6 +416,17 @@
   {/if}
 
   <OfflineStorage />
+
+  <section class="settings-section">
+    <h2 class="section-title">Account</h2>
+    <div class="account-row">
+      <div class="setting-info">
+        <span class="setting-name">Signed in as</span>
+        <span class="setting-desc account-name">{$auth.username}</span>
+      </div>
+      <button class="signout-btn" onclick={signOut}>Sign out</button>
+    </div>
+  </section>
 
   <section class="settings-section">
     <h2 class="section-title">About</h2>
@@ -786,6 +803,30 @@
     border: 1px solid var(--border);
     flex-shrink: 0;
     transition: color 0.15s, border-color 0.15s;
+  }
+
+  .account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .signout-btn {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .signout-btn:hover {
+    color: var(--danger);
+    border-color: var(--danger);
   }
 
   .forget-btn:hover {

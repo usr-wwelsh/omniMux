@@ -54,3 +54,10 @@ describe('sidebar collapse', () => {
     expect(storage.getItem('omnimux_sidebar_collapsed')).toBe('true');
   });
 });
+
+describe('sidebar account actions', () => {
+  it('does not offer sign out', () => {
+    render(Sidebar);
+    expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
+  });
+});
