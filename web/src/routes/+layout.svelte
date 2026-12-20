@@ -190,9 +190,23 @@
 
 <style>
   .app-shell {
+    animation: shell-in 450ms ease-out backwards;
     display: flex;
     height: 100vh;
     overflow: hidden;
+  }
+
+  @keyframes shell-in {
+    from {
+      opacity: 0;
+      transform: scale(0.99);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-shell {
+      animation: none;
+    }
   }
 
   .app-shell.has-player {
