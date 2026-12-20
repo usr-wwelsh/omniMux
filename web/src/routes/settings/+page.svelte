@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { errorMessage } from '#lib/errors';
-  import { theme, type Theme } from '#lib/stores/theme';
+  import { theme, customThemes, importCustomTheme, removeCustomTheme, type Theme } from '#lib/stores/theme';
+  import { exportCustomTheme, COLOR_KEYS } from '#lib/customTheme';
   import {
     crossfadeDuration, beatmatchEnabled, bpmTolerance,
     visCycleInterval, ambientIdleMinutes,
@@ -20,7 +21,49 @@
     { value: 'bubblegum', label: 'Bubblegum', description: 'Flat light pink mono — sweet and simple' },
     { value: 'amber', label: 'Amber', description: 'Warm amber glow — old IBM monitor' },
     { value: 'init-launcher', label: 'Turtle', description: 'Soft cartoon greens with headphone blue accent' },
+    { value: 'midnight', label: 'Midnight', description: 'Deep navy with brushed gold' },
+    { value: 'graphite', label: 'Graphite', description: 'Neutral charcoal with steel blue' },
+    { value: 'ivory', label: 'Ivory', description: 'Warm paper with burgundy ink' },
+    { value: 'nordic', label: 'Nordic', description: 'Cool slate with frost blue' },
+    { value: 'obsidian', label: 'Obsidian', description: 'Near-black with champagne' },
   ];
+
+  let themeError = $state('');
+
+  async function onThemeFile(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    themeError = '';
+    try {
+      const t = importCustomTheme(await file.text());
+      theme.set(`custom:${t.id}`);
+    } catch (err) {
+      themeError = errorMessage(err);
+    }
+  }
+
+  function downloadText(name: string, text: string) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportActive() {
+    const t = $customThemes.find((c) => `custom:${c.id}` === $theme);
+    if (t) downloadText(`${t.id}.omnimux-theme.json`, exportCustomTheme(t));
+  }
+
+  function exportTemplate() {
+    const colors = Object.fromEntries(
+      COLOR_KEYS.map((k) => [k, getComputedStyle(document.documentElement).getPropertyValue(`--${k}`).trim()]),
+    );
+    downloadText('my-theme.omnimux-theme.json', JSON.stringify({ name: 'My Theme', colors }, null, 2));
+  }
 
   const visCycleOptions: { value: 'track' | '15' | '30' | '60'; label: string }[] = [
     { value: 'track', label: 'Per track' },
@@ -172,7 +215,41 @@
             <span class="theme-btn-desc">{t.description}</span>
           </button>
         {/each}
+        {#each $customThemes as c (c.id)}
+          <button
+            class="theme-btn"
+            class:active={$theme === `custom:${c.id}`}
+            onclick={() => theme.set(`custom:${c.id}`)}
+          >
+            <span
+              class="theme-swatch"
+              style:background={c.colors['bg-primary']}
+              style:border="1px solid {c.colors.accent}"
+            ></span>
+            <span class="theme-btn-label">{c.name}</span>
+            <span class="theme-btn-desc">Custom</span>
+          </button>
+        {/each}
       </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-info">
+        <span class="setting-name">Custom themes</span>
+        <span class="setting-desc">Import or export a theme as JSON — share your own</span>
+      </div>
+      <div class="theme-actions">
+        <label class="theme-action">
+          Import
+          <input type="file" accept=".json,application/json" hidden onchange={onThemeFile} />
+        </label>
+        <button class="theme-action" onclick={exportTemplate}>Export template</button>
+        {#if $theme.startsWith('custom:')}
+          <button class="theme-action" onclick={exportActive}>Export current</button>
+          <button class="theme-action" onclick={() => removeCustomTheme($theme.slice(7))}>Delete current</button>
+        {/if}
+      </div>
+      {#if themeError}<span class="setting-desc" role="alert">{themeError}</span>{/if}
     </div>
   </section>
 
@@ -544,6 +621,51 @@
     height: 32px;
     border-radius: 4px;
     display: block;
+  }
+
+  .theme-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .theme-action {
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .theme-action:hover {
+    border-color: var(--text-subdued);
+  }
+
+  [data-theme="midnight"] {
+    background: #0B1020;
+    border: 1px solid #C9A961;
+  }
+
+  [data-theme="graphite"] {
+    background: #161718;
+    border: 1px solid #6C9BD2;
+  }
+
+  [data-theme="ivory"] {
+    background: #FAF7F2;
+    border: 1px solid #7A2E3A;
+  }
+
+  [data-theme="nordic"] {
+    background: #2E3440;
+    border: 1px solid #88C0D0;
+  }
+
+  [data-theme="obsidian"] {
+    background: #0A0A0B;
+    border: 1px solid #D4B483;
   }
 
   [data-theme="spotify"] {
