@@ -29,7 +29,7 @@
     loading = true;
     try {
       const [albums, songs, playlists, recent] = await Promise.all([
-        subsonic.getRandomAlbums(12),
+        subsonic.getRandomAlbums(6),
         subsonic.getRandomSongs(10),
         subsonic.getPlaylists(),
         $isGuest ? Promise.resolve([]) : subsonic.getRecentlyPlayed(6),
@@ -48,7 +48,7 @@
   async function refreshAlbums() {
     albumsLoading = true;
     try {
-      randomAlbums = await subsonic.getRandomAlbums(12);
+      randomAlbums = await subsonic.getRandomAlbums(6);
     } catch {
       // Library may be empty
     } finally {
@@ -106,59 +106,19 @@
 
   {#if loading}
     <section class="section" aria-busy="true" aria-label="Loading">
-      <div class="album-grid">
-        {#each Array(12) as _, i (i)}
-          <div class="album-skeleton">
-            <div class="album-skeleton-cover"></div>
-            <div class="album-skeleton-line album-skeleton-line--title"></div>
-            <div class="album-skeleton-line album-skeleton-line--sub"></div>
-          </div>
-        {/each}
-      </div>
-    </section>
-  {:else}
-    {#if recentAlbums.length > 0}
-      <section class="section">
-        <div class="section-header">
-          <h2 class="section-title">Recently played</h2>
-          <a href="/history" class="see-all">History →</a>
-        </div>
-        <div class="album-row">
-          {#each recentAlbums as album (album.id)}
-            <div class="album-row-item">
-              <AlbumCard {album} />
+      <div class="album-shelf">
+        <div class="album-grid">
+          {#each Array(6) as _, i (i)}
+            <div class="album-skeleton">
+              <div class="album-skeleton-cover"></div>
+              <div class="album-skeleton-line album-skeleton-line--title"></div>
+              <div class="album-skeleton-line album-skeleton-line--sub"></div>
             </div>
           {/each}
         </div>
-      </section>
-    {/if}
-
-    {#if randomAlbums.length > 0}
-      <section class="section">
-        <div class="section-header">
-          <h2 class="section-title">Albums</h2>
-          <button class="refresh-btn" class:refresh-btn--spinning={albumsLoading} onclick={refreshAlbums} disabled={albumsLoading} title="Refresh">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-          </button>
-        </div>
-        <div class="album-grid">
-          {#if albumsLoading}
-            {#each Array(12) as _, i (i)}
-              <div class="album-skeleton">
-                <div class="album-skeleton-cover"></div>
-                <div class="album-skeleton-line album-skeleton-line--title"></div>
-                <div class="album-skeleton-line album-skeleton-line--sub"></div>
-              </div>
-            {/each}
-          {:else}
-            {#each randomAlbums as album (album.id)}
-              <AlbumCard {album} />
-            {/each}
-          {/if}
-        </div>
-      </section>
-    {/if}
-
+      </div>
+    </section>
+  {:else}
     {#if moodPlaylists.length > 0}
       <section class="section">
         <h2 class="section-title">Moods</h2>
@@ -168,6 +128,50 @@
               {playlist.name.slice(6)}
             </a>
           {/each}
+        </div>
+      </section>
+    {/if}
+
+    {#if recentAlbums.length > 0}
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">Jump back in</h2>
+          <a href="/history" class="see-all">History →</a>
+        </div>
+        <div class="album-shelf">
+          <div class="recent-grid">
+            {#each recentAlbums as album (album.id)}
+              <AlbumCard {album} compact />
+            {/each}
+          </div>
+        </div>
+      </section>
+    {/if}
+
+    {#if randomAlbums.length > 0}
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">From your library</h2>
+          <button class="refresh-btn" class:refresh-btn--spinning={albumsLoading} onclick={refreshAlbums} disabled={albumsLoading} title="Refresh">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          </button>
+        </div>
+        <div class="album-shelf">
+          <div class="album-grid">
+            {#if albumsLoading}
+              {#each Array(6) as _, i (i)}
+                <div class="album-skeleton">
+                  <div class="album-skeleton-cover"></div>
+                  <div class="album-skeleton-line album-skeleton-line--title"></div>
+                  <div class="album-skeleton-line album-skeleton-line--sub"></div>
+                </div>
+              {/each}
+            {:else}
+              {#each randomAlbums as album (album.id)}
+                <AlbumCard {album} />
+              {/each}
+            {/if}
+          </div>
         </div>
       </section>
     {/if}
@@ -265,24 +269,25 @@
   }
 
   .section {
-    margin-bottom: 40px;
-  }
-
-  .section + .section {
-    padding-top: 8px;
+    margin-bottom: 32px;
   }
 
   .section-header {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 16px;
+    min-height: 30px;
+    margin-bottom: 12px;
   }
 
   .section-title {
     font-size: 18px;
     font-weight: 600;
     letter-spacing: -0.01em;
+  }
+
+  .section > .section-title {
+    margin-bottom: 12px;
   }
 
   .see-all {
@@ -377,26 +382,77 @@
     }
   }
 
+  .album-shelf {
+    container-type: inline-size;
+  }
+
   .album-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  .album-row {
-    display: flex;
-    gap: 16px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding-bottom: 4px;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
+  @container (width < 480px) {
+    .album-grid > :global(:nth-child(n + 5)) {
+      display: none;
+    }
   }
 
-  .album-row-item {
-    flex: 0 0 160px;
-    min-width: 0;
-    scroll-snap-align: start;
+  @container (480px <= width < 640px) {
+    .album-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .album-grid > :global(:nth-child(n + 4)) {
+      display: none;
+    }
+  }
+
+  @container (640px <= width < 800px) {
+    .album-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .album-grid > :global(:nth-child(n + 5)) {
+      display: none;
+    }
+  }
+
+  @container (800px <= width < 960px) {
+    .album-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .album-grid > :global(:nth-child(n + 6)) {
+      display: none;
+    }
+  }
+
+  @container (width >= 960px) {
+    .album-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+
+  .recent-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  @container (width < 520px) {
+    .recent-grid > :global(:nth-child(n + 5)) {
+      display: none;
+    }
+  }
+
+  @container (width >= 520px) {
+    .recent-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (width >= 800px) {
+    .recent-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   .mood-chips {
@@ -540,16 +596,6 @@
     }
     .settings-link {
       display: flex;
-    }
-    .album-grid {
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-      gap: 12px;
-    }
-    .album-row {
-      gap: 12px;
-    }
-    .album-row-item {
-      flex-basis: 130px;
     }
   }
 </style>

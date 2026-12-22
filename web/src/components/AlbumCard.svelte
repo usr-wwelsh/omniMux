@@ -4,9 +4,10 @@
 
   interface Props {
     album: Album;
+    compact?: boolean;
   }
 
-  let { album }: Props = $props();
+  let { album, compact = false }: Props = $props();
 
   // Navidrome throttles concurrent artwork requests, so a cover can come back
   // rejected purely because its neighbours asked at the same moment. One delayed
@@ -61,7 +62,7 @@
   }
 </script>
 
-<a href="/library/album/{album.id}" class="album-card">
+<a href="/library/album/{album.id}" class="album-card" class:album-card--compact={compact}>
   <div class="album-art-wrap">
     {#if coverUrl && !artFailed}
       <img
@@ -85,8 +86,10 @@
       {/if}
     </button>
   </div>
-  <div class="album-name">{album.name}</div>
-  <div class="album-artist">{album.artist}</div>
+  <div class="album-meta">
+    <div class="album-name">{album.name}</div>
+    <div class="album-artist">{album.artist}</div>
+  </div>
 </a>
 
 <style>
@@ -102,6 +105,10 @@
 
   .album-card:hover {
     background: var(--bg-elevated);
+  }
+
+  .album-meta {
+    min-width: 0;
   }
 
   .album-art-wrap {
@@ -177,6 +184,31 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .album-card--compact {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 48px 8px 8px;
+  }
+
+  .album-card--compact .album-art-wrap {
+    position: static;
+    flex: 0 0 48px;
+    margin-bottom: 0;
+  }
+
+  .album-card--compact .album-queue-btn {
+    top: calc(50% - 16px);
+    bottom: auto;
+    transform: none;
+  }
+
+  .album-card--compact .placeholder svg {
+    width: 24px;
+    height: 24px;
   }
 
   @keyframes spin {
