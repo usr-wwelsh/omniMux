@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/svelte';
-import { writable } from 'svelte/store';
+import type { Writable } from 'svelte/store';
 
 const storage = vi.hoisted(() => {
   const data = new Map<string, string>();
@@ -15,12 +15,20 @@ const storage = vi.hoisted(() => {
 
 vi.mock('$app/state', () => ({ page: { url: new URL('http://x/') } }));
 vi.mock('$app/navigation', () => ({ goto: () => {} }));
-vi.mock('#lib/auth', () => ({ logout: () => {}, isGuest: writable(false) }));
+const guest = vi.hoisted(() => ({ store: null as unknown as Writable<boolean> }));
+vi.mock('#lib/auth', async () => {
+  const { writable } = await import('svelte/store');
+  guest.store = writable(false);
+  return { logout: () => {}, isGuest: guest.store };
+});
 
 import Sidebar from './Sidebar.svelte';
 import { sidebarCollapsed } from '#lib/stores/ui';
 
-beforeEach(() => sidebarCollapsed.set(false));
+beforeEach(() => {
+  sidebarCollapsed.set(false);
+  guest.store.set(false);
+});
 afterEach(cleanup);
 
 describe('sidebar collapse', () => {
@@ -59,5 +67,43 @@ describe('sidebar account actions', () => {
   it('does not offer sign out', () => {
     render(Sidebar);
     expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
+  });
+});
+
+describe('sidebar grouping', () => {
+  it('files Library under Collection', () => {
+    render(Sidebar);
+    const group = screen.getByRole('group', { name: 'Collection' });
+    expect(group.contains(screen.getByRole('link', { name: 'Library' }))).toBe(true);
+  });
+
+  it('files Search under Browse', () => {
+    render(Sidebar);
+    const group = screen.getByRole('group', { name: 'Browse' });
+    expect(group.contains(screen.getByRole('link', { name: 'Search' }))).toBe(true);
+  });
+
+  it('files Downloads under Manage', () => {
+    render(Sidebar);
+    const group = screen.getByRole('group', { name: 'Manage' });
+    expect(group.contains(screen.getByRole('link', { name: 'Downloads' }))).toBe(true);
+  });
+
+  it('omits the Manage group for guests', () => {
+    guest.store.set(true);
+    render(Sidebar);
+    expect(screen.queryByRole('group', { name: 'Manage' })).toBeNull();
+  });
+});
+
+describe('sidebar active state', () => {
+  it('marks the current page for assistive tech', () => {
+    render(Sidebar);
+    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('leaves other links unmarked', () => {
+    render(Sidebar);
+    expect(screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBeNull();
   });
 });

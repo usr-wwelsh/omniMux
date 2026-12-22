@@ -95,8 +95,8 @@
     flex-direction: column;
     padding: 12px;
     background: var(--bg-secondary);
-    border-radius: 8px;
-    transition: background 0.2s;
+    border-radius: var(--radius-md);
+    transition: background-color 0.2s var(--ease);
     cursor: pointer;
   }
 
@@ -113,7 +113,7 @@
   .album-art {
     width: 100%;
     aspect-ratio: 1;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     object-fit: cover;
     display: block;
   }
@@ -121,7 +121,7 @@
   .album-art.placeholder {
     aspect-ratio: 1;
     background: var(--bg-elevated);
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -142,7 +142,7 @@
     opacity: 0;
     transform: translateY(4px);
     transition: opacity 0.2s, transform 0.2s;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--black) 40%, transparent);
   }
 
   .album-card:hover .album-queue-btn {
@@ -159,12 +159,12 @@
 
   .album-queue-btn:hover {
     background: var(--accent);
-    color: #000;
+    color: var(--on-accent);
   }
 
   .album-name {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

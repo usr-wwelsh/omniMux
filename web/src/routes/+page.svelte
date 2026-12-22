@@ -15,6 +15,10 @@
   let loading = $state(true);
   let albumsLoading = $state(false);
 
+  const now = new Date();
+  const greeting = now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening';
+  const today = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
   const activeDevices = $derived($otherDevices.filter((d) => d.track && d.is_playing));
 
   $effect(() => {
@@ -55,7 +59,10 @@
 
 <div class="home">
   <div class="page-header">
-    <h1 class="page-title">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening'}</h1>
+    <div>
+      <h1 class="page-title">Good {greeting}</h1>
+      <p class="page-subtitle">{today}</p>
+    </div>
     <div class="header-actions">
       <button
         class="autodj-btn"
@@ -98,7 +105,17 @@
   {/if}
 
   {#if loading}
-    <p class="loading-text">Loading...</p>
+    <section class="section" aria-busy="true" aria-label="Loading">
+      <div class="album-grid">
+        {#each Array(12) as _, i (i)}
+          <div class="album-skeleton">
+            <div class="album-skeleton-cover"></div>
+            <div class="album-skeleton-line album-skeleton-line--title"></div>
+            <div class="album-skeleton-line album-skeleton-line--sub"></div>
+          </div>
+        {/each}
+      </div>
+    </section>
   {:else}
     {#if recentAlbums.length > 0}
       <section class="section">
@@ -182,12 +199,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: 32px;
   }
 
   .page-title {
-    font-size: 32px;
-    font-weight: 700;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .page-subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--text-subdued);
   }
 
   .header-actions {
@@ -201,25 +225,27 @@
     align-items: center;
     gap: 6px;
     padding: 7px 14px;
-    border-radius: 20px;
-    border: 2px solid var(--border);
-    background: var(--bg-elevated);
-    color: var(--text-primary);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-secondary);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 500;
     cursor: pointer;
-    transition: border-color 0.15s, background 0.15s, color 0.15s;
+    transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease), color 0.15s var(--ease);
     white-space: nowrap;
   }
 
   .autodj-btn:hover:not(:disabled) {
-    border-color: var(--accent);
+    border-color: var(--text-subdued);
+    color: var(--text-primary);
   }
 
-  .autodj-btn--active {
+  .autodj-btn--active,
+  .autodj-btn--active:hover:not(:disabled) {
     border-color: var(--accent);
-    background: var(--accent);
-    color: #000;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--accent);
   }
 
   .autodj-btn:disabled {
@@ -242,6 +268,10 @@
     margin-bottom: 40px;
   }
 
+  .section + .section {
+    padding-top: 8px;
+  }
+
   .section-header {
     display: flex;
     align-items: center;
@@ -250,16 +280,17 @@
   }
 
   .section-title {
-    font-size: 22px;
-    font-weight: 700;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   .see-all {
     margin-left: auto;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--text-subdued);
-    transition: color 0.15s;
+    transition: color 0.15s var(--ease);
   }
 
   .see-all:hover {
@@ -305,7 +336,7 @@
     flex-direction: column;
     padding: 12px;
     background: var(--bg-secondary);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
 
   .album-skeleton-cover {
@@ -375,19 +406,21 @@
   }
 
   .mood-chip {
-    padding: 8px 20px;
-    border-radius: 20px;
-    background: var(--bg-elevated);
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 600;
-    transition: background 0.15s;
+    padding: 7px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: border-color 0.15s var(--ease), color 0.15s var(--ease), background-color 0.15s var(--ease);
     white-space: nowrap;
   }
 
   .mood-chip:hover {
-    background: var(--accent);
-    color: #000;
+    border-color: var(--accent);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
   }
 
   .device-cards {
@@ -403,7 +436,7 @@
     gap: 16px;
     padding: 14px 16px;
     background: var(--bg-secondary);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
   }
 
   .device-card-name {
@@ -435,14 +468,14 @@
 
   .device-action-btn {
     padding: 7px 14px;
-    border-radius: 16px;
-    border: 1px solid var(--text-secondary);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
     background: transparent;
     color: var(--text-primary);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
-    transition: all 0.15s;
+    transition: border-color 0.15s var(--ease), opacity 0.15s var(--ease);
   }
 
   .device-action-btn:hover {
@@ -452,7 +485,7 @@
   .device-action-btn--primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #000;
+    color: var(--on-accent);
   }
 
   .device-action-btn--primary:hover {
@@ -464,11 +497,6 @@
       flex-direction: column;
       align-items: flex-start;
     }
-  }
-
-  .loading-text {
-    color: var(--text-secondary);
-    font-size: 14px;
   }
 
   .empty-state {
@@ -496,9 +524,9 @@
     margin-top: 8px;
     padding: 12px 32px;
     background: var(--accent);
-    color: #000;
-    font-weight: 700;
-    border-radius: 24px;
+    color: var(--on-accent);
+    font-weight: 600;
+    border-radius: var(--radius-sm);
     transition: background 0.15s;
   }
 
