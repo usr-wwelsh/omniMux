@@ -522,7 +522,7 @@
   /* ── Art-mode: fullscreen background ── */
   .fs-overlay.art-mode {
     overflow: hidden;
-    background: #000;
+    background: var(--black);
   }
 
   .fs-art-bg-wrap {
@@ -602,8 +602,8 @@
     gap: 2px;
     padding: 3px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--white) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--white) 12%, transparent);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
@@ -613,7 +613,7 @@
     border-radius: 999px;
     font-size: 12px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.6);
+    color: color-mix(in srgb, var(--white) 60%, transparent);
     transition: background 0.25s var(--ease), color 0.25s var(--ease);
     cursor: pointer;
     display: inline-flex;
@@ -621,12 +621,12 @@
   }
 
   .vis-mode-btn:hover {
-    color: #fff;
+    color: var(--white);
   }
 
   .vis-mode-btn.active {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.22);
+    color: var(--white);
+    background: color-mix(in srgb, var(--white) 22%, transparent);
   }
 
   /* Raise header and body above the art background */
@@ -657,9 +657,9 @@
 
   .art-mode .fs-close,
   .art-mode .fs-collapse-art {
-    color: #fff;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7))
-            drop-shadow(0 0 6px rgba(0, 0, 0, 0.5));
+    color: var(--white);
+    filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--black) 70%, transparent))
+            drop-shadow(0 0 6px color-mix(in srgb, var(--black) 50%, transparent));
   }
 
   /* Body in art-mode: fill remaining space, push controls to bottom */
@@ -688,23 +688,23 @@
     max-width: none !important;
     justify-content: flex-end !important;
     padding: 0 48px 48px !important;
-    background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.6) 50%, transparent 100%);
+    background: linear-gradient(to top, color-mix(in srgb, var(--black) 88%, transparent) 0%, color-mix(in srgb, var(--black) 60%, transparent) 50%, transparent 100%);
   }
 
   /* Override art-mode colors for all text/controls */
-  .art-mode .fs-title { color: #fff; }
-  .art-mode .fs-artist { color: rgba(255, 255, 255, 0.7); }
-  .art-mode .fs-times { color: rgba(255, 255, 255, 0.5); }
-  .art-mode .fs-progress-bar { background: rgba(255, 255, 255, 0.2); }
-  .art-mode .fs-progress-fill { background: rgba(255, 255, 255, 0.9); }
-  .art-mode .fs-progress-thumb { background: #fff; }
-  .art-mode .fs-btn { color: #fff; }
-  .art-mode .fs-play-btn { background: rgba(255, 255, 255, 0.95); color: #000; }
-  .art-mode .fs-mode-btn { color: rgba(255, 255, 255, 0.45); }
+  .art-mode .fs-title { color: var(--white); }
+  .art-mode .fs-artist { color: color-mix(in srgb, var(--white) 70%, transparent); }
+  .art-mode .fs-times { color: color-mix(in srgb, var(--white) 50%, transparent); }
+  .art-mode .fs-progress-bar { background: color-mix(in srgb, var(--white) 20%, transparent); }
+  .art-mode .fs-progress-fill { background: color-mix(in srgb, var(--white) 90%, transparent); }
+  .art-mode .fs-progress-thumb { background: var(--white); }
+  .art-mode .fs-btn { color: var(--white); }
+  .art-mode .fs-play-btn { background: color-mix(in srgb, var(--white) 95%, transparent); color: var(--black); }
+  .art-mode .fs-mode-btn { color: color-mix(in srgb, var(--white) 45%, transparent); }
   .art-mode .fs-mode-btn.active { color: var(--accent); }
-  .art-mode .fs-vol-icon { color: rgba(255, 255, 255, 0.45); }
-  .art-mode .fs-vol-bar { background: rgba(255, 255, 255, 0.2); }
-  .art-mode .fs-vol-fill { background: rgba(255, 255, 255, 0.65); }
+  .art-mode .fs-vol-icon { color: color-mix(in srgb, var(--white) 45%, transparent); }
+  .art-mode .fs-vol-bar { background: color-mix(in srgb, var(--white) 20%, transparent); }
+  .art-mode .fs-vol-fill { background: color-mix(in srgb, var(--white) 65%, transparent); }
   .art-mode .fs-volume { display: flex !important; }
 
   /* ── Normal mode styles ── */
@@ -789,14 +789,14 @@
   .fs-tab.active {
     background: var(--bg-primary);
     color: var(--text-primary);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--black) 30%, transparent);
   }
 
   .fs-tab-count {
     font-size: 11px;
     font-weight: 700;
     background: var(--accent);
-    color: #000;
+    color: var(--on-accent);
     border-radius: 10px;
     padding: 1px 6px;
     line-height: 1.4;
@@ -823,7 +823,7 @@
     padding: 3px 10px;
     border-radius: 12px;
     background: var(--accent);
-    color: #000;
+    color: var(--on-accent);
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -882,9 +882,9 @@
     object-fit: cover;
     display: block;
     box-shadow:
-      0 0 0 1px rgba(255, 255, 255, 0.06),
-      0 2px 6px rgba(0, 0, 0, 0.3),
-      0 24px 64px rgba(0, 0, 0, 0.45);
+      0 0 0 1px color-mix(in srgb, var(--white) 6%, transparent),
+      0 2px 6px color-mix(in srgb, var(--black) 30%, transparent),
+      0 24px 64px color-mix(in srgb, var(--black) 45%, transparent);
     transform: scale(0.94);
     transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease);
   }
@@ -920,8 +920,8 @@
   }
 
   .fs-title.overflowing {
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, var(--black) calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, var(--black) calc(100% - 28px), transparent);
   }
 
   .fs-title span {
@@ -1234,8 +1234,8 @@
     bottom: 80px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(220, 60, 60, 0.92);
-    color: white;
+    background: color-mix(in srgb, var(--danger) 92%, transparent);
+    color: var(--on-danger);
     padding: 8px 16px;
     border-radius: 6px;
     font-size: 13px;
@@ -1271,18 +1271,18 @@
   .tc-artist {
     font-size: clamp(18px, 4vw, 36px);
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.7);
+    color: color-mix(in srgb, var(--white) 70%, transparent);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     margin-bottom: 8px;
-    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+    text-shadow: 0 2px 16px color-mix(in srgb, var(--black) 60%, transparent);
   }
   .tc-title {
     font-size: clamp(28px, 7vw, 72px);
     font-weight: 800;
-    color: #fff;
+    color: var(--white);
     line-height: 1.05;
-    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 24px color-mix(in srgb, var(--black) 70%, transparent);
     word-break: break-word;
   }
 

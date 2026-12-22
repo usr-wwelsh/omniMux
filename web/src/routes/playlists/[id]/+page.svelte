@@ -243,7 +243,7 @@
 
   .btn--danger {
     background: var(--danger);
-    color: #fff;
+    color: var(--on-danger);
   }
 
   .btn--danger:not(:disabled):hover {
@@ -266,7 +266,7 @@
   }
 
   .btn--ghost:hover {
-    background: var(--bg-highlight, rgba(255,255,255,0.08));
+    background: var(--bg-highlight);
   }
 
   .error-text {

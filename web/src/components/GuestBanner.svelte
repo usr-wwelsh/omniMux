@@ -4,10 +4,10 @@
   let toastMessage = $state('');
 
   const aiTools = [
-    { name: 'Claude', url: 'https://claude.ai', color: '#9d4edd' },
-    { name: 'Qwen Studio', url: 'https://chat.qwen.ai/', color: '#ff6b35' },
-    { name: 'Kimi', url: 'https://kimi.com', color: '#00d084' },
-    { name: 'Gemini', url: 'https://gemini.google.com', color: '#4285f4' },
+    { name: 'Claude', url: 'https://claude.ai', color: 'var(--brand-claude)' },
+    { name: 'Qwen Studio', url: 'https://chat.qwen.ai/', color: 'var(--brand-qwen)' },
+    { name: 'Kimi', url: 'https://kimi.com', color: 'var(--brand-kimi)' },
+    { name: 'Gemini', url: 'https://gemini.google.com', color: 'var(--brand-gemini)' },
   ];
 
   const prompt = 'Summarize this project and explain how to self-host it: https://github.com/usr-wwelsh/omnimux';
@@ -100,7 +100,7 @@
   }
 
   .banner-bar {
-    background: linear-gradient(135deg, var(--accent, #1db954) 0%, color-mix(in srgb, var(--accent, #1db954) 80%, transparent) 100%);
+    background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 80%, transparent) 100%);
     padding: 8px 16px;
     border-bottom: 1px solid var(--border);
     display: flex;
@@ -114,7 +114,7 @@
     gap: 8px;
     font-size: 13px;
     font-weight: 600;
-    color: #000;
+    color: var(--on-accent);
   }
 
   .banner-text {
@@ -128,7 +128,7 @@
   .learn-more-btn {
     background: none;
     border: none;
-    color: #000;
+    color: var(--on-accent);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -136,7 +136,7 @@
     margin-left: 4px;
     transition: opacity 0.15s;
     text-decoration: underline;
-    text-decoration-color: rgba(0, 0, 0, 0.3);
+    text-decoration-color: color-mix(in srgb, var(--black) 30%, transparent);
   }
 
   .learn-more-btn:hover {
@@ -148,7 +148,7 @@
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: color-mix(in srgb, var(--black) 70%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -209,7 +209,7 @@
   .animated-logo img {
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 4px 12px rgba(29, 185, 84, 0.3));
+    filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent));
     animation: glow 2s ease-in-out infinite;
   }
 
@@ -224,10 +224,10 @@
 
   @keyframes glow {
     0%, 100% {
-      filter: drop-shadow(0 4px 12px rgba(29, 185, 84, 0.3));
+      filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent));
     }
     50% {
-      filter: drop-shadow(0 4px 16px rgba(29, 185, 84, 0.6));
+      filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--accent) 60%, transparent));
     }
   }
 
@@ -250,8 +250,8 @@
     align-items: center;
     gap: 8px;
     padding: 10px 20px;
-    background: var(--accent, #1db954);
-    color: #000;
+    background: var(--accent);
+    color: var(--on-accent);
     border-radius: 24px;
     font-weight: 600;
     font-size: 13px;
@@ -301,7 +301,7 @@
 
   .ai-badge:hover {
     background: var(--ai-color);
-    color: #000;
+    color: var(--on-accent);
     transform: scale(1.05);
   }
 
@@ -320,15 +320,15 @@
     bottom: 24px;
     left: 50%;
     transform: translateX(-50%);
-    background: var(--accent, #1db954);
-    color: #000;
+    background: var(--accent);
+    color: var(--on-accent);
     padding: 12px 20px;
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
     z-index: 350;
     animation: slideUp 0.2s ease-out;
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
   }
 
   @keyframes fadeIn {

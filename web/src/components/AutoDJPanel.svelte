@@ -63,7 +63,7 @@
 
   .dj-btn.active {
     background: var(--accent);
-    color: var(--bg-base, #000);
+    color: var(--on-accent);
   }
 
   .dj-btn:disabled {

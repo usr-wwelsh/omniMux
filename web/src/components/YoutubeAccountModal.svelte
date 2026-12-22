@@ -169,7 +169,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
     z-index: 400;
   }
 
@@ -261,7 +261,7 @@
     background: var(--accent);
     border: none;
     border-radius: 8px;
-    color: #000;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
@@ -368,7 +368,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #000;
+    color: var(--on-accent);
     transition: background 0.1s, border-color 0.1s;
   }
 

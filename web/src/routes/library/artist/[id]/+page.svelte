@@ -453,7 +453,7 @@
     gap: 6px;
     background: var(--accent);
     border: none;
-    color: #fff;
+    color: var(--on-accent);
     font-size: 13px;
     font-weight: 600;
     padding: 6px 14px;
@@ -686,16 +686,16 @@
   }
 
   .preview-btn-small:hover:not(:disabled) {
-    color: var(--accent, #1db954);
-    background: color-mix(in srgb, var(--accent, #1db954) 12%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
   .preview-btn-small--active {
-    color: var(--accent, #1db954);
+    color: var(--accent);
   }
 
   .yt-track-row--active {
-    background: color-mix(in srgb, var(--accent, #1db954) 8%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
   }
 
   .preview-player-inline {

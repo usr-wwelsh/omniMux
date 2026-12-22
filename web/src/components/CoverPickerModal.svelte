@@ -95,7 +95,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
     z-index: 400;
   }
 
@@ -191,7 +191,7 @@
   }
 
   .suggestion:hover img {
-    outline: 2px solid var(--accent, currentColor);
+    outline: 2px solid var(--accent);
   }
 
   .hint,

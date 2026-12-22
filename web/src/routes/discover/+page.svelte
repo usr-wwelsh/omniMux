@@ -225,13 +225,13 @@
                   <img class="card-art" src={imgUrl} alt={track.artist} loading="lazy" />
                 {:else}
                   <div class="card-art-placeholder" style="background: {artistColor(track.artist)}">
-                    <svg viewBox="0 0 24 24" width="40" height="40" fill="white" opacity="0.15">
+                    <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" opacity="0.15">
                       <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
                     </svg>
                   </div>
                 {/if}
                 <div class="art-overlay">
-                  <svg viewBox="0 0 24 24" width="36" height="36" fill="white">
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
                     <path d="M10.5 1.5a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm8.7-3.2l4.25 4.25a1 1 0 1 1-1.41 1.41l-4.25-4.25a1 1 0 1 1 1.41-1.41z"/>
                   </svg>
                 </div>
@@ -301,13 +301,13 @@
               <img class="card-art" src={imgUrl} alt={track.artist} loading="lazy" />
             {:else}
               <div class="card-art-placeholder" style="background: {artistColor(track.artist)}">
-                <svg viewBox="0 0 24 24" width="32" height="32" fill="white" opacity="0.15">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" opacity="0.15">
                   <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
                 </svg>
               </div>
             {/if}
             <div class="art-overlay">
-              <svg viewBox="0 0 24 24" width="28" height="28" fill="white">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
                 <path d="M10.5 1.5a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm8.7-3.2l4.25 4.25a1 1 0 1 1-1.41 1.41l-4.25-4.25a1 1 0 1 1 1.41-1.41z"/>
               </svg>
             </div>
@@ -449,7 +449,7 @@
   .featured-card:not(.featured-card--active):hover {
     background: var(--bg-secondary);
     transform: translateY(-3px);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--black) 35%, transparent);
   }
 
   .featured-art-btn {
@@ -480,8 +480,8 @@
   .badge-seed {
     font-size: 10px;
     font-weight: 500;
-    color: var(--accent, #1db954);
-    background: color-mix(in srgb, var(--accent, #1db954) 14%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
     border-radius: 10px;
     padding: 2px 8px;
     white-space: nowrap;
@@ -500,7 +500,7 @@
   .badge-seed-small {
     font-size: 9px;
     font-weight: 500;
-    color: var(--accent, #1db954);
+    color: var(--accent);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -524,10 +524,15 @@
 
   /* ── Hover art overlay (shared by featured + grid) ── */
 
+  .card-art-placeholder svg,
+  .art-overlay svg {
+    color: var(--white);
+  }
+
   .art-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.38);
+    background: color-mix(in srgb, var(--black) 38%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -560,7 +565,7 @@
   .card:not(.card--active, .card--skeleton):hover {
     background: var(--bg-secondary);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--black) 30%, transparent);
   }
 
   .card--skeleton {
@@ -652,12 +657,12 @@
   }
 
   .preview-btn:hover:not(:disabled) {
-    color: var(--accent, #1db954);
-    background: color-mix(in srgb, var(--accent, #1db954) 12%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
   .preview-btn--active {
-    color: var(--accent, #1db954);
+    color: var(--accent);
   }
 
   .preview-btn:disabled {

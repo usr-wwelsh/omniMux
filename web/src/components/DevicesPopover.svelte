@@ -77,7 +77,7 @@
     border-radius: 8px;
     padding: 12px;
     z-index: 301;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--black) 40%, transparent);
   }
 
   @media (max-width: 768px) {
@@ -144,7 +144,7 @@
     left: 2px;
     width: 14px;
     height: 14px;
-    background: white;
+    background: var(--white);
     border-radius: 50%;
     transition: transform 0.2s;
   }

@@ -140,7 +140,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
     z-index: 400;
   }
 
@@ -219,7 +219,7 @@
   }
 
   .new-playlist-btn:hover {
-    background: var(--bg-highlight, rgba(255,255,255,0.08));
+    background: var(--bg-highlight);
   }
 
   .new-row {
@@ -245,7 +245,7 @@
     background: var(--accent);
     border: none;
     border-radius: 8px;
-    color: #000;
+    color: var(--on-accent);
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;

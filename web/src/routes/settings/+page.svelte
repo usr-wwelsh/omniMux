@@ -643,65 +643,9 @@
     border-color: var(--text-subdued);
   }
 
-  [data-theme="midnight"] {
-    background: #0B1020;
-    border: 1px solid #C9A961;
-  }
-
-  [data-theme="graphite"] {
-    background: #161718;
-    border: 1px solid #6C9BD2;
-  }
-
-  [data-theme="ivory"] {
-    background: #FAF7F2;
-    border: 1px solid #7A2E3A;
-  }
-
-  [data-theme="nordic"] {
-    background: #2E3440;
-    border: 1px solid #88C0D0;
-  }
-
-  [data-theme="obsidian"] {
-    background: #0A0A0B;
-    border: 1px solid #D4B483;
-  }
-
-  [data-theme="spotify"] {
-    background: #121212;
-    border: 1px solid #1DB954;
-  }
-
-  [data-theme="light"] {
-    background: #ffffff;
-    border: 1px solid #e0e0e5;
-  }
-
-  [data-theme="waybar"] {
-    background: #3B3E47;
-    border: 1px solid #B8B8B8;
-  }
-
-  [data-theme="win98"] {
-    background: linear-gradient(135deg, #C0C0C0 60%, #008080 100%);
-    border: 2px solid #000080;
-  }
-
-  [data-theme="bubblegum"] {
-    background: linear-gradient(135deg, #FDF0F4 0%, #F2D6E4 100%);
-    border: 1px solid #C03860;
-  }
-
-  [data-theme="amber"] {
-    background: #0A0700;
-    border: 1px solid #FFB000;
-    box-shadow: 0 0 6px #FFB00044;
-  }
-
-  [data-theme="init-launcher"] {
-    background: linear-gradient(135deg, #EAE4B8 0%, #8AAE84 100%);
-    border: 1px solid #5BAAD0;
+  .theme-swatch[data-theme] {
+    background: linear-gradient(135deg, var(--bg-primary) 55%, var(--bg-elevated) 100%);
+    border: 1px solid var(--accent);
   }
 
   .theme-btn-label {
@@ -752,7 +696,7 @@
   .toggle-btn.active {
     border-color: var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
   }
 
   .toggle-btn:disabled {
@@ -804,7 +748,7 @@
 
   .segment-btn.active {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
   }
 
   .guest-error {

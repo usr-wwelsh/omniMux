@@ -153,7 +153,7 @@
     background: var(--bg-secondary);
     border: 1px solid var(--border);
     border-radius: 16px;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 24px 64px color-mix(in srgb, var(--black) 28%, transparent);
     padding: 40px;
     animation: card-in 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
@@ -385,7 +385,7 @@
     gap: 8px;
     margin-top: 4px;
     background: var(--accent);
-    color: #000;
+    color: var(--on-accent);
     font-size: 15px;
     font-weight: 600;
     border-radius: 10px;

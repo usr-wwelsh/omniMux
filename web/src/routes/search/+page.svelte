@@ -414,7 +414,7 @@
     border-radius: 12px;
     overflow: hidden;
     z-index: 100;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--black) 40%, transparent);
   }
 
   .recent-item {
@@ -729,8 +729,8 @@
   }
 
   .cache-btn--error {
-    border-color: #e05252;
-    color: #e05252;
+    border-color: var(--danger);
+    color: var(--danger);
   }
 
   .cached-badge {
@@ -775,16 +775,16 @@
   }
 
   .preview-btn:hover:not(:disabled) {
-    color: var(--accent, #1db954);
-    background: color-mix(in srgb, var(--accent, #1db954) 12%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
   .preview-btn--active {
-    color: var(--accent, #1db954);
+    color: var(--accent);
   }
 
   .yt-row--active {
-    background: color-mix(in srgb, var(--accent, #1db954) 10%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   .preview-player {

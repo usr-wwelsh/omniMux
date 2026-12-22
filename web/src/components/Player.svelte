@@ -325,7 +325,7 @@
     top: -4px;
     right: -4px;
     background: var(--accent);
-    color: #000;
+    color: var(--on-accent);
     font-size: 9px;
     font-weight: 700;
     width: 14px;

@@ -108,10 +108,10 @@
       case 'completed': return 'var(--accent)';
       case 'failed': return 'var(--danger)';
       case 'cancelled': return 'var(--text-subdued)';
-      case 'downloading': return '#3498db';
-      case 'analyzing': return '#9b59b6';
-      case 'tagging': return '#e67e22';
-      case 'scanning': return '#1abc9c';
+      case 'downloading': return 'var(--status-download)';
+      case 'analyzing': return 'var(--status-analyze)';
+      case 'tagging': return 'var(--status-tag)';
+      case 'scanning': return 'var(--status-scan)';
       default: return 'var(--text-subdued)';
     }
   }
@@ -370,7 +370,7 @@
     background: var(--accent);
     border: none;
     border-radius: 8px;
-    color: #000;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 600;
     transition: opacity 0.15s;

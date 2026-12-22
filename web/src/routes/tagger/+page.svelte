@@ -444,7 +444,7 @@
   }
 
   .filter-input:focus {
-    border-color: var(--accent, #1db954);
+    border-color: var(--accent);
   }
 
   /* Bulk edit panel */
@@ -496,7 +496,7 @@
   }
 
   .bulk-field:focus {
-    border-color: var(--accent, #1db954);
+    border-color: var(--accent);
   }
 
   .bulk-actions {
@@ -523,7 +523,7 @@
   .btn--ghost {
     background: transparent;
     color: var(--text-secondary);
-    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border: 1px solid var(--border);
   }
 
   .btn--ghost:hover {
@@ -531,8 +531,8 @@
   }
 
   .btn--primary {
-    background: var(--accent, #1db954);
-    color: #000;
+    background: var(--accent);
+    color: var(--on-accent);
   }
 
   .btn--primary:disabled {
@@ -542,17 +542,17 @@
 
   .btn--danger-ghost {
     background: transparent;
-    color: #e05252;
-    border: 1px solid #e05252;
+    color: var(--danger);
+    border: 1px solid var(--danger);
   }
 
   .btn--danger-ghost:hover {
-    background: rgba(224, 82, 82, 0.1);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
 
   .btn--danger {
-    background: #e05252;
-    color: #fff;
+    background: var(--danger);
+    color: var(--on-danger);
   }
 
   .btn--danger:disabled {
@@ -562,7 +562,7 @@
 
   .delete-confirm-label {
     font-size: 13px;
-    color: #e05252;
+    color: var(--danger);
     font-weight: 600;
   }
 
@@ -596,7 +596,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--text-subdued);
-    border-bottom: 1px solid var(--border, rgba(255,255,255,0.06));
+    border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
     background: var(--bg-secondary);
@@ -604,7 +604,7 @@
   }
 
   .track-table tbody tr {
-    border-bottom: 1px solid var(--border, rgba(255,255,255,0.04));
+    border-bottom: 1px solid var(--border);
     cursor: pointer;
     transition: background 0.1s;
   }
@@ -614,11 +614,11 @@
   }
 
   .track-table tbody tr.selected {
-    background: color-mix(in srgb, var(--accent, #1db954) 12%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
   .track-table tbody tr.selected:hover {
-    background: color-mix(in srgb, var(--accent, #1db954) 18%, transparent);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
   }
 
   .track-table td {
@@ -646,8 +646,8 @@
     letter-spacing: 0.05em;
     padding: 2px 6px;
     border-radius: 4px;
-    background: rgba(224, 82, 82, 0.15);
-    color: #e05252;
+    background: color-mix(in srgb, var(--danger) 15%, transparent);
+    color: var(--danger);
   }
 
   .track-count {
@@ -662,7 +662,7 @@
   }
 
   input[type="checkbox"] {
-    accent-color: var(--accent, #1db954);
+    accent-color: var(--accent);
     width: 15px;
     height: 15px;
     cursor: pointer;

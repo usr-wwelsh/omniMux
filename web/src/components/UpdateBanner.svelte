@@ -159,9 +159,9 @@
   }
 
   .update-btn {
-    background: var(--accent, #1db954);
+    background: var(--accent);
     border: none;
-    color: #000;
+    color: var(--on-accent);
     font-size: 12px;
     font-weight: 700;
     padding: 4px 12px;
@@ -205,14 +205,14 @@
 
   .progress-fill {
     height: 100%;
-    background: var(--accent, #1db954);
+    background: var(--accent);
     transition: width 0.3s ease-out;
   }
 
   .banner-error {
     padding: 6px 16px 10px;
     font-size: 12px;
-    color: #ff5c5c;
+    color: var(--danger);
     text-align: center;
     background: var(--bg-elevated);
     border-bottom: 1px solid var(--border);

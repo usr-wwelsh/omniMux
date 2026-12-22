@@ -353,7 +353,7 @@
   }
 
   .yt-track-list {
-    border-top: 1px solid var(--bg-highlight, rgba(255,255,255,0.08));
+    border-top: 1px solid var(--bg-highlight);
     padding-top: 8px;
     display: flex;
     flex-direction: column;
@@ -505,16 +505,16 @@
   }
 
   .preview-btn-small:hover:not(:disabled) {
-    color: var(--accent, #1db954);
-    background: color-mix(in srgb, var(--accent, #1db954) 12%, transparent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
   .preview-btn-small--active {
-    color: var(--accent, #1db954);
+    color: var(--accent);
   }
 
   .yt-track-row--active {
-    background: color-mix(in srgb, var(--accent, #1db954) 8%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
     padding: 2px 4px;
     border-radius: 4px;
   }

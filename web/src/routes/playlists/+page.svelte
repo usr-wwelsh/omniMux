@@ -259,7 +259,7 @@
   .sync-btn {
     background: var(--bg-elevated);
     color: var(--text-primary);
-    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border: 1px solid var(--border);
     border-radius: 20px;
     padding: 8px 16px;
     font-size: 13px;
@@ -291,7 +291,7 @@
   .name-input {
     padding: 8px 14px;
     background: var(--bg-elevated);
-    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border: 1px solid var(--border);
     border-radius: 20px;
     color: var(--text-primary);
     font-size: 13px;
@@ -317,7 +317,7 @@
     max-width: 360px;
     padding: 8px 14px;
     background: var(--bg-elevated);
-    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border: 1px solid var(--border);
     border-radius: 20px;
     color: var(--text-primary);
     font-size: 13px;
@@ -330,7 +330,7 @@
     gap: 8px;
     padding: 4px 4px 4px 12px;
     background: var(--bg-secondary);
-    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border: 1px solid var(--border);
     border-radius: 8px;
   }
 

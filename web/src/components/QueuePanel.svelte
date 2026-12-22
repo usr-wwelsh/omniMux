@@ -319,9 +319,9 @@
 
   .dj-tag--harmonic {
     --score: 1;
-    background: color-mix(in srgb, #7c6fcd 20%, transparent);
-    color: #9d90e0;
-    border-color: color-mix(in srgb, #7c6fcd 30%, transparent);
+    background: color-mix(in srgb, var(--harmonic) 20%, transparent);
+    color: var(--harmonic-text);
+    border-color: color-mix(in srgb, var(--harmonic) 30%, transparent);
   }
 
   .queue-remove {

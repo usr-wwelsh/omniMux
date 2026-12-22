@@ -816,8 +816,8 @@
     position: absolute;
     inset: auto 0 0 0;
     padding: 8px;
-    background: rgba(0, 0, 0, 0.7);
-    color: #fff;
+    background: color-mix(in srgb, var(--black) 70%, transparent);
+    color: var(--white);
     font-size: 12px;
     font-weight: 600;
     opacity: 0;
@@ -899,7 +899,7 @@
     border-radius: 8px;
     object-fit: cover;
     flex-shrink: 0;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--black) 50%, transparent);
   }
 
   .album-cover.placeholder {
@@ -1005,7 +1005,7 @@
     background: var(--accent);
     border: none;
     border-radius: 14px;
-    color: #000;
+    color: var(--on-accent);
     font-size: 12px;
     font-weight: 700;
     transition: opacity 0.15s;
@@ -1213,7 +1213,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: color-mix(in srgb, var(--black) 70%, transparent);
     z-index: 200;
     display: flex;
     align-items: center;
@@ -1308,12 +1308,12 @@
   }
 
   .modal-row--selected {
-    background: color-mix(in srgb, var(--accent, #1db954) 10%, transparent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
 
   .modal-row input[type='checkbox'] {
     flex-shrink: 0;
-    accent-color: var(--accent, #1db954);
+    accent-color: var(--accent);
     width: 15px;
     height: 15px;
   }
@@ -1343,7 +1343,7 @@
 
   .modal-result {
     font-size: 12px;
-    color: var(--accent, #1db954);
+    color: var(--accent);
     padding: 8px 20px 0;
     margin: 0;
   }
@@ -1373,10 +1373,10 @@
 
   .modal-confirm {
     padding: 7px 18px;
-    background: var(--accent, #1db954);
+    background: var(--accent);
     border: none;
     border-radius: 14px;
-    color: #000;
+    color: var(--on-accent);
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;

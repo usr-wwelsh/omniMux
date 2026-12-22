@@ -309,7 +309,7 @@
     gap: 8px;
     padding: 8px 16px;
     background: var(--accent);
-    color: #000;
+    color: var(--on-accent);
     border: none;
     border-radius: 20px;
     font-size: 14px;

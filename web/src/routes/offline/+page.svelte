@@ -103,7 +103,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.6);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
   }
   .dialog {
     width: min(420px, calc(100vw - 32px));
@@ -117,7 +117,7 @@
   .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
   .keep-btn, .delete-btn { font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 8px; }
   .keep-btn { border: 1px solid var(--border); color: var(--text-primary); }
-  .delete-btn { background: #c62828; color: #fff; }
+  .delete-btn { background: var(--danger); color: var(--on-danger); }
 
   .offline { padding: 24px; }
   .page-title { font-size: 28px; font-weight: 700; }
