@@ -1,11 +1,13 @@
 import { get } from 'svelte/store';
 import { auth } from './auth';
 import { coverOverridesReady, coverVersion } from './covers';
+import { limit } from './limit';
 
 // All Subsonic traffic is proxied through the omniMux API, which injects the
 // Navidrome credentials server-side. The browser only carries the JWT — no
 // usernames, passwords, or salted tokens ever appear in a URL.
 const LIBRARY_BASE = '/api/library';
+const playlistSlot = limit(6);
 
 async function withRetry<T>(
   fn: () => Promise<T>,
@@ -93,8 +95,8 @@ interface SubsonicResponse {
   playlist?: RawPlaylist;
 }
 
-async function subsonicGet(endpoint: string, extra: Record<string, string | string[]> = {}): Promise<SubsonicResponse> {
-  return withRetry(async () => {
+function subsonicGet(endpoint: string, extra: Record<string, string | string[]> = {}): Promise<SubsonicResponse> {
+  const send = () => withRetry(async () => {
     const { token } = get(auth);
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(extra)) {
@@ -114,6 +116,7 @@ async function subsonicGet(endpoint: string, extra: Record<string, string | stri
     }
     return sr;
   });
+  return endpoint === 'getPlaylist.view' ? playlistSlot(send) : send();
 }
 
 // Media URLs are credential-free relative paths; the proxy authenticates the
