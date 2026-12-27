@@ -13,6 +13,7 @@
   import UpdateBanner from '../components/UpdateBanner.svelte';
   import { startDeviceSync, stopDeviceSync } from '#lib/stores/devices';
   import { loadCoverOverrides } from '#lib/covers';
+  import { loadWrapped } from '#lib/wrappedSession';
   import { initSettingsSync, resetSettingsSync } from '#lib/stores/settingsSync';
   import { showFullscreenPlayer } from '#lib/stores/ui';
   import { get } from 'svelte/store';
@@ -74,6 +75,7 @@
       startDeviceSync();
       initSettingsSync();
       loadCoverOverrides();
+      loadWrapped(new Date()).catch(() => {});
       return () => {
         stopDeviceSync();
         resetSettingsSync();

@@ -218,6 +218,11 @@ export interface TaggerTrack {
 }
 
 export const api = {
+  saveWrapped: (year: number, counts: Record<string, number>) =>
+    request<{ year: number; seed: number; counts: Record<string, number>; previous: Record<string, number> }>(
+      `/api/wrapped/${year}`, { method: 'POST', body: JSON.stringify({ counts }) },
+    ),
+
   async login(username: string, password: string): Promise<{ token: string; username: string; role: string }> {
     return request('/api/auth/login', {
       method: 'POST',

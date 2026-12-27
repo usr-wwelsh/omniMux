@@ -32,6 +32,7 @@ vi.mock('#lib/auth', async () => {
   return { isGuest: readable(false) };
 });
 vi.mock('../components/TrackList.svelte', () => ({ default: () => {} }));
+vi.mock('../components/WrappedBanner.svelte', () => ({ default: () => {} }));
 
 import Home from './+page.svelte';
 

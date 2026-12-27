@@ -2,6 +2,7 @@
   import { subsonic, type Album, type Song, type Playlist } from '#lib/subsonic';
   import AlbumCard from '../components/AlbumCard.svelte';
   import TrackList from '../components/TrackList.svelte';
+  import WrappedBanner from '../components/WrappedBanner.svelte';
   import { otherDevices, listenHere } from '#lib/stores/devices';
   import { addToQueue } from '#lib/stores/player';
   import { streamUrl } from '#lib/subsonic';
@@ -78,6 +79,8 @@
       </a>
     </div>
   </div>
+
+  <WrappedBanner />
 
   {#if activeDevices.length > 0}
     <section class="section">

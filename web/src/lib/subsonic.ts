@@ -61,6 +61,7 @@ interface RawSong {
   path?: string;
   playCount?: number;
   played?: string;
+  created?: string;
 }
 
 interface RawArtist {
@@ -191,6 +192,7 @@ export interface Song {
   path?: string;
   playCount: number;
   played?: string;
+  created?: string;
 }
 
 export const SEARCH_SONG_PAGE_SIZE = 20;
@@ -209,7 +211,7 @@ function mapSong(s: RawSong): Song {
     album: s.album, albumId: s.albumId, coverArt: s.coverArt,
     duration: s.duration || 0, size: s.size, track: s.track, year: s.year, genre: s.genre,
     bpm: s.bpm || undefined, path: s.path,
-    playCount: s.playCount || 0, played: s.played,
+    playCount: s.playCount || 0, played: s.played, created: s.created,
   };
 }
 
@@ -338,6 +340,20 @@ export const subsonic = {
       offset += size;
     }
     return albums;
+  },
+
+  async getAllSongs(): Promise<Song[]> {
+    const songs: Song[] = [];
+    const size = 500;
+    while (true) {
+      const data = await subsonicGet('search3.view', {
+        query: '', artistCount: '0', albumCount: '0',
+        songCount: size.toString(), songOffset: songs.length.toString(),
+      });
+      const batch = (data.searchResult3?.song || []).map(mapSong);
+      songs.push(...batch);
+      if (batch.length < size) return songs;
+    }
   },
 
   async getRandomSongs(count = 20): Promise<Song[]> {

@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from db.database import init_db, async_session
 from db.models import Download
-from routers import auth, search, download, devices, playlists, tagger, settings, songs, guest, discovery, library, context, update, covers
+from routers import auth, search, download, devices, playlists, tagger, settings, songs, guest, discovery, library, context, update, covers, wrapped
 
 
 async def _recover_stuck_downloads() -> None:
@@ -71,6 +71,7 @@ app.include_router(library.router, prefix="/api", tags=["library"])
 app.include_router(context.router, prefix="/api", tags=["context"])
 app.include_router(update.router, prefix="/api", tags=["update"])
 app.include_router(covers.router, prefix="/api", tags=["covers"])
+app.include_router(wrapped.router, prefix="/api", tags=["wrapped"])
 
 
 @app.get("/api/health")
